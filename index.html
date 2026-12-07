@@ -486,6 +486,8 @@
           }, {})
         )
       ),
+      geminiApiKey: loadStorage('golosona_gemini_api_key_v1', ''),
+      showApiKeyBox: false,
       activeTab: 'recipes',
       selectedRecipeId: null,
       searchQuery: '',
@@ -513,6 +515,7 @@
         golosona_recipes_v1: state.recipes,
         golosona_shopping_v1: state.shoppingList,
         golosona_mealplan_v1: state.mealPlan,
+        golosona_gemini_api_key_v1: state.geminiApiKey,
         golosona_last_saved_v1: nowIso
       };
 
@@ -521,6 +524,7 @@
         localStorage.setItem('golosona_recipes_v1', JSON.stringify(state.recipes));
         localStorage.setItem('golosona_shopping_v1', JSON.stringify(state.shoppingList));
         localStorage.setItem('golosona_mealplan_v1', JSON.stringify(state.mealPlan));
+        localStorage.setItem('golosona_gemini_api_key_v1', JSON.stringify(state.geminiApiKey));
         localStorage.setItem('golosona_last_saved_v1', JSON.stringify(nowIso));
         localStorage.setItem('ricettario_ia_pwa_recipes_v1', JSON.stringify(state.recipes));
         localStorage.setItem('ricettario_ia_pwa_shopping_v1', JSON.stringify(state.shoppingList));
@@ -566,6 +570,10 @@
         }
         if (savedSnap.golosona_mealplan_v1 && typeof savedSnap.golosona_mealplan_v1 === 'object') {
           state.mealPlan = savedSnap.golosona_mealplan_v1;
+          changed = true;
+        }
+        if (savedSnap.golosona_gemini_api_key_v1 && !state.geminiApiKey) {
+          state.geminiApiKey = savedSnap.golosona_gemini_api_key_v1;
           changed = true;
         }
         if (savedSnap.golosona_last_saved_v1) {
@@ -777,11 +785,89 @@
       return '';
     }
 
+    // Parser locale intelligente di fallback (funziona anche senza chiave API o offline su didascalie e testi)
+    function parseRecipeLocallyFromText(rawText, sourceUrl = '', platformName = '') {
+      const lines = String(rawText || '')
+        .split(/\r?\n/)
+        .map((l) => l.replace(/^[-•*▪◦]\s*/, '').trim())
+        .filter(Boolean);
+
+      if (lines.length < 2) return null;
+
+      let title = lines[0].replace(/^#+\s*/, '').slice(0, 85);
+      if (title.length < 3) title = 'Ricetta Importata';
+
+      const ingredients = [];
+      const steps = [];
+      let section = 'auto';
+
+      for (let i = 1; i < lines.length; i++) {
+        const line = lines[i];
+        if (/^ingredienti\b/i.test(line)) {
+          section = 'ingredients';
+          continue;
+        }
+        if (/^(procedimento|preparazione|passaggi|istruzioni|method|steps)\b/i.test(line)) {
+          section = 'steps';
+          continue;
+        }
+
+        const ingMatch = line.match(
+          /^(\d+(?:[.,]\d+)?)\s*(g|gr|grammi|kg|ml|cl|l|litri|pz|pezzi|uova|cucchiai|cucchiaio|cucchiaini|cucchiaino|cups?|oz|lbs?|tbsp|tsp|spicchi|spicchio|fette|rametti|foglie)?\s+(?:di\s+)?(.+)$/i
+        );
+        const stepMatch = line.match(/^(?:step\s*)?(\d+)[).:-]\s+(.+)$/i);
+
+        if (section === 'steps' || (stepMatch && line.length > 28)) {
+          steps.push(stepMatch ? stepMatch[2].trim() : line);
+        } else if (section === 'ingredients' || (ingMatch && line.length <= 75)) {
+          if (ingMatch) {
+            ingredients.push({
+              quantity: parseFloat(ingMatch[1].replace(',', '.')),
+              unit: ingMatch[2] || 'pz',
+              name: ingMatch[3].trim(),
+              aisle: 'Dispensa'
+            });
+          } else {
+            ingredients.push({
+              quantity: 1,
+              unit: 'q.b.',
+              name: line,
+              aisle: 'Dispensa'
+            });
+          }
+        } else if (line.length > 35) {
+          steps.push(line);
+        }
+      }
+
+      if (ingredients.length === 0) return null;
+      if (steps.length === 0) {
+        steps.push('Prepara tutti gli ingredienti pesati e procedi con la cottura seguendo il video o le note originali.');
+      }
+
+      return normalizeRecipeToItalianMetric({
+        id: `rec-${Date.now()}`,
+        title,
+        category: 'Altro',
+        emoji: '🍽️',
+        prepTime: 15,
+        cookTime: 15,
+        servings: 2,
+        sourcePlatform: sourceUrl ? platformName || 'Web' : undefined,
+        sourceUrl: sourceUrl ? sourceUrl.trim() : undefined,
+        nutrition: { calories: 450, protein: 18, carbs: 50, fat: 16 },
+        ingredients,
+        steps,
+        isFavorite: false,
+        createdAt: Date.now()
+      });
+    }
+
     async function extractRecipeWithGemini(userInput, mode = 'extract', extraNotes = '') {
-      const apiKey = '';
+      const apiKey = (state.geminiApiKey || '').trim();
       const isUrlMode = mode === 'url';
       const modelName = 'gemini-3-flash-preview';
-      const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${apiKey}`;
+      const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${encodeURIComponent(apiKey)}`;
 
       const detectedPlatform = isUrlMode ? detectSocialPlatform(userInput) : null;
       const platformName = detectedPlatform?.id || 'Web';
@@ -840,7 +926,7 @@ Se trovi la ricetta reale, traducila in italiano, convertila in unità metriche 
       const payload = {
         contents: [{ parts: [{ text: promptText }] }],
         systemInstruction: { parts: [{ text: systemPrompt }] },
-        ...(isUrlMode ? { tools: [{ googleSearch: {} }] } : {})
+        ...(isUrlMode ? { tools: [{ google_search: {} }] } : {})
       };
 
       const res = await fetch(apiUrl, {
@@ -849,7 +935,23 @@ Se trovi la ricetta reale, traducila in italiano, convertila in unità metriche 
         body: JSON.stringify(payload)
       });
 
-      if (!res.ok) throw new Error(`Errore API (${res.status})`);
+      if (!res.ok) {
+        if (res.status === 403 || res.status === 400) {
+          const textSource = isUrlMode ? `${extraNotes}\n${fetchedPageContent}` : mode === 'extract' ? userInput : '';
+          const localParsed = parseRecipeLocallyFromText(textSource, isUrlMode ? userInput : '', platformName);
+          if (localParsed) {
+            showToast('Ricetta importata in modalità locale (senza chiave API)!', 'info');
+            return localParsed;
+          }
+          state.showApiKeyBox = true;
+          throw new Error(
+            apiKey
+              ? 'Errore 403: chiave API non valida o con restrizioni di dominio. Controllala in "Chiave IA" qui sopra.'
+              : 'Errore 403: su GitHub Pages serve inserire la tua Gemini API Key gratuita in "Chiave IA" qui sopra (oppure incolla il testo completo della ricetta).'
+          );
+        }
+        throw new Error(`Errore API (${res.status})`);
+      }
       const data = await res.json();
       const raw = (data?.candidates?.[0]?.content?.parts || []).map((p) => p.text || '').join('\n').trim();
       if (!raw) throw new Error('Nessuna risposta ricevuta dal servizio IA.');
@@ -885,8 +987,8 @@ Se trovi la ricetta reale, traducila in italiano, convertila in unità metriche 
     }
 
     async function translateAndConvertExistingRecipe(recipe) {
-      const apiKey = '';
-      const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+      const apiKey = (state.geminiApiKey || '').trim();
+      const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${encodeURIComponent(apiKey)}`;
 
       const prompt = `Traduci fedelmente in italiano questa ricetta e converti ogni unità anglosassone nel sistema metrico italiano (g, ml, cucchiai, cucchiaini, cm, °C), senza aggiungere né inventare ingredienti o passaggi.\n\nRicetta JSON:\n${JSON.stringify(
         {
@@ -906,7 +1008,7 @@ Se trovi la ricetta reale, traducila in italiano, convertila in unità metriche 
         })
       });
 
-      if (!res.ok) throw new Error('Errore traduzione');
+      if (!res.ok) throw new Error(`Errore traduzione (${res.status})`);
       const data = await res.json();
       const raw = (data?.candidates?.[0]?.content?.parts || []).map((p) => p.text || '').join('\n');
       const parsed = parseRobustJson(raw);
@@ -1327,6 +1429,10 @@ Se trovi la ricetta reale, traducila in italiano, convertila in unità metriche 
               </p>
             </div>
             <div class="flex items-center gap-1.5 shrink-0">
+              <button id="home-btn-api-key" title="Configura Chiave API Gemini" class="px-2.5 py-2.5 rounded-full ${state.geminiApiKey ? 'bg-[#3B6E52]/12 text-[#3B6E52] border border-[#3B6E52]/25' : 'bg-amber-100 text-amber-800 border border-amber-300'} text-xs font-bold flex items-center gap-1 active:scale-95 transition shadow-xs">
+                <i data-lucide="key-round" class="w-3.5 h-3.5"></i>
+                <span>API</span>
+              </button>
               <button id="home-btn-save-now" title="Salva tutti i dati in memoria per il prossimo riavvio" class="px-3 py-2.5 rounded-full bg-[#3B6E52] hover:bg-[#2F5942] text-white text-xs font-bold flex items-center gap-1.5 active:scale-95 transition shadow-xs">
                 <i data-lucide="save" class="w-3.5 h-3.5"></i>
                 <span>Salva</span>
@@ -1435,6 +1541,11 @@ Se trovi la ricetta reale, traducila in italiano, convertila in unità metriche 
       `;
 
       // Event listeners Home
+      document.getElementById('home-btn-api-key').onclick = () => {
+        state.activeTab = 'import';
+        state.showApiKeyBox = true;
+        render();
+      };
       document.getElementById('home-btn-save-now').onclick = () => {
         saveStorage(true);
         render();
@@ -1538,13 +1649,31 @@ Se trovi la ricetta reale, traducila in italiano, convertila in unità metriche 
             </div>
             <div class="flex items-center gap-1.5 shrink-0">
               <input id="imp-backup-file-input" type="file" accept=".json,application/json" class="hidden" />
-              <button id="imp-btn-export-backup" type="button" class="px-3 py-2 rounded-xl bg-[#3B6E52]/12 text-[#3B6E52] text-[11px] font-bold flex items-center gap-1 active:scale-95">
+              <button id="imp-btn-export-backup" type="button" class="px-2.5 py-2 rounded-xl bg-[#3B6E52]/12 text-[#3B6E52] text-[11px] font-bold flex items-center gap-1 active:scale-95">
                 <i data-lucide="download" class="w-3.5 h-3.5"></i>
                 <span>Salva</span>
               </button>
-              <button id="imp-btn-import-backup" type="button" class="px-3 py-2 rounded-xl bg-[#FFF0EB] text-[#E05A2B] text-[11px] font-bold flex items-center gap-1 active:scale-95">
+              <button id="imp-btn-import-backup" type="button" class="px-2.5 py-2 rounded-xl bg-[#FFF0EB] text-[#E05A2B] text-[11px] font-bold flex items-center gap-1 active:scale-95">
                 <i data-lucide="upload" class="w-3.5 h-3.5"></i>
                 <span>Carica</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Riquadro Chiave API Gemini sempre visibile -->
+          <div class="bg-amber-50/90 rounded-2xl p-3.5 border border-amber-200 space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs font-extrabold text-amber-900 flex items-center gap-1.5">
+                <i data-lucide="key-round" class="w-3.5 h-3.5 text-[#E05A2B]"></i>
+                <span>Chiave API Gemini ${state.geminiApiKey ? '✅ Configurata' : '(richiesta su GitHub)'}</span>
+              </span>
+              <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer" class="text-[11px] font-bold text-[#E05A2B] underline shrink-0">Ottieni gratis ↗</a>
+            </div>
+            <div class="flex gap-2">
+              <input id="gemini-api-key-input" type="text" value="${escapeHtml(state.geminiApiKey)}" placeholder="Incolla qui la tua chiave AIzaSy..."
+                class="flex-1 bg-white border border-amber-300 rounded-xl px-3 py-2 text-xs font-mono text-[#262322] focus:outline-none focus:border-[#E05A2B]" />
+              <button id="save-api-key-btn" type="button" class="bg-[#262322] text-white text-xs font-bold px-3.5 py-2 rounded-xl shrink-0 active:scale-95">
+                Salva Chiave
               </button>
             </div>
           </div>
@@ -1685,6 +1814,16 @@ Se trovi la ricetta reale, traducila in italiano, convertila in unità metriche 
       `;
 
       document.getElementById('imp-btn-export-backup').onclick = () => exportBackupFile();
+      const saveKeyBtn = document.getElementById('save-api-key-btn');
+      if (saveKeyBtn) {
+        saveKeyBtn.onclick = () => {
+          const val = (document.getElementById('gemini-api-key-input')?.value || '').trim();
+          state.geminiApiKey = val;
+          saveStorage(false);
+          showToast(val ? 'Chiave API Gemini salvata sul dispositivo!' : 'Chiave API rimossa.', val ? 'success' : 'info');
+          render();
+        };
+      }
       const impBackupInput = document.getElementById('imp-backup-file-input');
       document.getElementById('imp-btn-import-backup').onclick = () => impBackupInput.click();
       impBackupInput.onchange = (e) => {
