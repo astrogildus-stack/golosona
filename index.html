@@ -766,6 +766,23 @@
         }
       }
 
+      if (cleanUrl.toLowerCase().includes('youtube.com') || cleanUrl.toLowerCase().includes('youtu.be')) {
+        try {
+          const ytOembed = await fetch(
+            `https://www.youtube.com/oembed?url=${encodeURIComponent(cleanUrl)}&format=json`,
+            { signal: AbortSignal.timeout(5000) }
+          );
+          if (ytOembed.ok) {
+            const data = await ytOembed.json();
+            if (data?.title) {
+              return `Titolo video YouTube: ${data.title}\nCanale: ${data.author_name || ''}`;
+            }
+          }
+        } catch {
+          // Prosegui con Jina
+        }
+      }
+
       try {
         const jinaUrl = `https://r.jina.ai/${cleanUrl}`;
         const res = await fetch(jinaUrl, {
@@ -866,8 +883,7 @@
     async function extractRecipeWithGemini(userInput, mode = 'extract', extraNotes = '') {
       const apiKey = (state.geminiApiKey || '').trim();
       const isUrlMode = mode === 'url';
-      const modelName = 'gemini-3-flash-preview';
-      const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${encodeURIComponent(apiKey)}`;
+      const candidateModels = ['gemini-2.5-flash', 'gemini-2.5-flash-lite', 'gemini-3-flash-preview'];
 
       const detectedPlatform = isUrlMode ? detectSocialPlatform(userInput) : null;
       const platformName = detectedPlatform?.id || 'Web';
@@ -923,34 +939,102 @@ Se trovi la ricetta reale, traducila in italiano, convertila in unità metriche 
         promptText = `Estrai la ricetta reale presente in questo testo, traducendola in italiano e convertendola in unità metriche italiane. Se il testo non contiene una ricetta reale, NON inventare nulla e rispondi {"found": false, "reason": "Il testo non contiene ingredienti o passaggi di una ricetta."}.\n\nTesto:\n"""\n${userInput}\n"""`;
       }
 
-      const payload = {
+      const basePayload = {
         contents: [{ parts: [{ text: promptText }] }],
-        systemInstruction: { parts: [{ text: systemPrompt }] },
-        ...(isUrlMode ? { tools: [{ google_search: {} }] } : {})
+        systemInstruction: { parts: [{ text: systemPrompt }] }
       };
 
-      const res = await fetch(apiUrl, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload)
-      });
+      // Se abbiamo già estratto il contenuto della pagina o le note dell'utente, NON usiamo google_search
+      // perché Google Search Grounding ha una quota gratuita bassissima che causa quasi sempre errore 429!
+      const hasDirectContext = Boolean(fetchedPageContent.trim() || extraNotes.trim());
+      const useSearchFirst = isUrlMode && !hasDirectContext;
 
-      if (!res.ok) {
-        if (res.status === 403 || res.status === 400) {
+      async function callGeminiOnce(modelName, withSearch) {
+        const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${encodeURIComponent(apiKey)}`;
+        const bodyObj = withSearch ? { ...basePayload, tools: [{ google_search: {} }] } : basePayload;
+        return fetch(apiUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(bodyObj)
+        });
+      }
+
+      let res = null;
+      let lastStatus = 0;
+      let lastErrorDetail = '';
+
+      // 1. Se useSearchFirst è attivo, proviamo 1 volta con google_search; se dà 429 (quota search esaurita),
+      //    passiamo subito alle chiamate standard senza google_search!
+      if (useSearchFirst) {
+        res = await callGeminiOnce(candidateModels[0], true);
+        lastStatus = res.status;
+        if (!res.ok) {
+          try {
+            const errJson = await res.clone().json();
+            lastErrorDetail = errJson?.error?.message || '';
+          } catch {
+            // Ignora
+          }
+        }
+      }
+
+      // 2. Se non è ancora andata a buon fine, prova i modelli standard (senza google_search)
+      if (!res || !res.ok) {
+        for (const modelName of candidateModels) {
+          let delay = 1200;
+          for (let attempt = 0; attempt < 2; attempt++) {
+            res = await callGeminiOnce(modelName, false);
+            lastStatus = res.status;
+
+            if (res.ok) break;
+
+            try {
+              const errJson = await res.clone().json();
+              lastErrorDetail = errJson?.error?.message || lastErrorDetail;
+            } catch {
+              // Ignora
+            }
+
+            if (res.status === 429 || res.status === 503) {
+              if (attempt === 0) {
+                await new Promise((resolve) => setTimeout(resolve, delay));
+                delay *= 2;
+                continue;
+              }
+            } else {
+              break;
+            }
+          }
+
+          if (res && res.ok) break;
+          if (lastStatus !== 429 && lastStatus !== 503 && lastStatus !== 404) break;
+        }
+      }
+
+      if (!res || !res.ok) {
+        if (lastStatus === 429 || lastStatus === 403 || lastStatus === 400) {
           const textSource = isUrlMode ? `${extraNotes}\n${fetchedPageContent}` : mode === 'extract' ? userInput : '';
           const localParsed = parseRecipeLocallyFromText(textSource, isUrlMode ? userInput : '', platformName);
           if (localParsed) {
-            showToast('Ricetta importata in modalità locale (senza chiave API)!', 'info');
+            showToast('Ricetta importata in modalità locale!', 'info');
             return localParsed;
+          }
+          if (lastStatus === 429) {
+            const isZeroQuota = /limit:\s*0|quota/i.test(lastErrorDetail);
+            throw new Error(
+              isZeroQuota
+                ? 'Errore 429 (Quota API = 0 sul progetto Google Cloud): attiva il piano gratuito o la fatturazione su Google AI Studio, oppure incolla la descrizione della ricetta nelle Note extra qui sotto!'
+                : 'Errore 429: limite richieste al minuto superato. Attendi 20 secondi o incolla la descrizione nelle Note extra!'
+            );
           }
           state.showApiKeyBox = true;
           throw new Error(
             apiKey
-              ? 'Errore 403: chiave API non valida o con restrizioni di dominio. Controllala in "Chiave IA" qui sopra.'
-              : 'Errore 403: su GitHub Pages serve inserire la tua Gemini API Key gratuita in "Chiave IA" qui sopra (oppure incolla il testo completo della ricetta).'
+              ? `Errore ${lastStatus}: ${lastErrorDetail || 'chiave API non valida o con restrizioni.'}`
+              : 'Errore 403: incolla la tua Gemini API Key nel riquadro giallo qui sopra (oppure incolla il testo della ricetta nelle Note extra).'
           );
         }
-        throw new Error(`Errore API (${res.status})`);
+        throw new Error(`Errore API (${lastStatus})`);
       }
       const data = await res.json();
       const raw = (data?.candidates?.[0]?.content?.parts || []).map((p) => p.text || '').join('\n').trim();
@@ -988,7 +1072,7 @@ Se trovi la ricetta reale, traducila in italiano, convertila in unità metriche 
 
     async function translateAndConvertExistingRecipe(recipe) {
       const apiKey = (state.geminiApiKey || '').trim();
-      const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${encodeURIComponent(apiKey)}`;
+      const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`;
 
       const prompt = `Traduci fedelmente in italiano questa ricetta e converti ogni unità anglosassone nel sistema metrico italiano (g, ml, cucchiai, cucchiaini, cm, °C), senza aggiungere né inventare ingredienti o passaggi.\n\nRicetta JSON:\n${JSON.stringify(
         {
@@ -1670,7 +1754,7 @@ Se trovi la ricetta reale, traducila in italiano, convertila in unità metriche 
               <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer" class="text-[11px] font-bold text-[#E05A2B] underline shrink-0">Ottieni gratis ↗</a>
             </div>
             <div class="flex gap-2">
-              <input id="gemini-api-key-input" type="text" value="${escapeHtml(state.geminiApiKey)}" placeholder="Incolla qui la tua chiave AIzaSy..."
+              <input id="gemini-api-key-input" type="text" value="${escapeHtml(state.geminiApiKey)}" placeholder="Incolla qui la tua chiave AIzaSy... o AQ..."
                 class="flex-1 bg-white border border-amber-300 rounded-xl px-3 py-2 text-xs font-mono text-[#262322] focus:outline-none focus:border-[#E05A2B]" />
               <button id="save-api-key-btn" type="button" class="bg-[#262322] text-white text-xs font-bold px-3.5 py-2 rounded-xl shrink-0 active:scale-95">
                 Salva Chiave
