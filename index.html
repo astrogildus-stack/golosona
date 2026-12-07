@@ -129,28 +129,15 @@
     </main>
 
     <!-- Barra di Navigazione Inferiore Fissa (Android Navigation Bar) -->
-    <nav id="bottom-nav" class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-md bg-white/95 backdrop-blur-md border-t border-[#EDE6DC] px-2 pt-2 safe-bottom flex items-center justify-around z-30 shadow-[0_-4px_20px_rgba(0,0,0,0.04)]">
-      <button data-tab="recipes" class="nav-btn relative flex flex-col items-center justify-center py-1.5 px-3 rounded-2xl transition-all min-w-[68px] text-[#E05A2B] font-semibold">
+    <nav id="bottom-nav" class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-md bg-white/95 backdrop-blur-md border-t border-[#EDE6DC] px-6 pt-2 safe-bottom flex items-center justify-around z-30 shadow-[0_-4px_20px_rgba(0,0,0,0.04)]">
+      <button data-tab="recipes" class="nav-btn relative flex flex-col items-center justify-center py-1.5 px-6 rounded-2xl transition-all min-w-[110px] text-[#E05A2B] font-semibold">
         <i data-lucide="book-open" class="w-5 h-5"></i>
         <span class="text-[11px] mt-1 tracking-tight">Ricette</span>
       </button>
 
-      <button data-tab="import" class="nav-btn relative flex flex-col items-center justify-center py-1.5 px-3 rounded-2xl transition-all min-w-[68px] bg-[#E05A2B]/12 text-[#E05A2B]">
+      <button data-tab="import" class="nav-btn relative flex flex-col items-center justify-center py-1.5 px-6 rounded-2xl transition-all min-w-[110px] bg-[#E05A2B]/12 text-[#E05A2B]">
         <i data-lucide="plus" class="w-5 h-5"></i>
         <span class="text-[11px] mt-1 tracking-tight">Importa</span>
-      </button>
-
-      <button data-tab="shopping" class="nav-btn relative flex flex-col items-center justify-center py-1.5 px-3 rounded-2xl transition-all min-w-[68px] text-[#7A726D]">
-        <div class="relative">
-          <i data-lucide="shopping-cart" class="w-5 h-5"></i>
-          <span id="shopping-badge" class="hidden absolute -top-1.5 -right-2.5 bg-[#3B6E52] text-white text-[10px] font-bold min-w-[18px] h-[18px] px-1 rounded-full flex items-center justify-center shadow-sm">0</span>
-        </div>
-        <span class="text-[11px] mt-1 tracking-tight">Spesa</span>
-      </button>
-
-      <button data-tab="planner" class="nav-btn relative flex flex-col items-center justify-center py-1.5 px-3 rounded-2xl transition-all min-w-[68px] text-[#7A726D]">
-        <i data-lucide="calendar" class="w-5 h-5"></i>
-        <span class="text-[11px] mt-1 tracking-tight">Piano</span>
       </button>
     </nav>
   </div>
@@ -239,16 +226,6 @@
     ];
 
     const SOURCE_FILTERS = ['Tutte', 'TikTok', 'Instagram', 'YouTube', 'Web'];
-
-    const DAYS_OF_WEEK = ['Lunedì', 'Martedì', 'Mercoledì', 'Giovedì', 'Venerdì', 'Sabato', 'Domenica'];
-
-    const AISLES = [
-      { id: 'Ortofrutta', label: 'Ortofrutta', emoji: '🥬' },
-      { id: 'Latticini e Uova', label: 'Latticini e Uova', emoji: '🧀' },
-      { id: 'Carne e Pesce', label: 'Carne e Pesce', emoji: '🥩' },
-      { id: 'Dispensa', label: 'Dispensa', emoji: '🍝' },
-      { id: 'Altro', label: 'Altro', emoji: '🛒' }
-    ];
 
     const INITIAL_RECIPES = [
       {
@@ -475,17 +452,6 @@
 
     const state = {
       recipes: loadStorage('golosona_recipes_v1', loadStorage('ricettario_ia_pwa_recipes_v1', INITIAL_RECIPES)),
-      shoppingList: loadStorage('golosona_shopping_v1', loadStorage('ricettario_ia_pwa_shopping_v1', [])),
-      mealPlan: loadStorage(
-        'golosona_mealplan_v1',
-        loadStorage(
-          'ricettario_ia_pwa_mealplan_v1',
-          DAYS_OF_WEEK.reduce((acc, d) => {
-            acc[d] = { lunch: null, dinner: null };
-            return acc;
-          }, {})
-        )
-      ),
       geminiApiKey: loadStorage('golosona_gemini_api_key_v1', ''),
       showApiKeyBox: false,
       activeTab: 'recipes',
@@ -513,8 +479,6 @@
 
       const snapshot = {
         golosona_recipes_v1: state.recipes,
-        golosona_shopping_v1: state.shoppingList,
-        golosona_mealplan_v1: state.mealPlan,
         golosona_gemini_api_key_v1: state.geminiApiKey,
         golosona_last_saved_v1: nowIso
       };
@@ -522,13 +486,9 @@
       // 1. Salvataggio su localStorage (chiavi nuove + retrocompatibilità)
       try {
         localStorage.setItem('golosona_recipes_v1', JSON.stringify(state.recipes));
-        localStorage.setItem('golosona_shopping_v1', JSON.stringify(state.shoppingList));
-        localStorage.setItem('golosona_mealplan_v1', JSON.stringify(state.mealPlan));
         localStorage.setItem('golosona_gemini_api_key_v1', JSON.stringify(state.geminiApiKey));
         localStorage.setItem('golosona_last_saved_v1', JSON.stringify(nowIso));
         localStorage.setItem('ricettario_ia_pwa_recipes_v1', JSON.stringify(state.recipes));
-        localStorage.setItem('ricettario_ia_pwa_shopping_v1', JSON.stringify(state.shoppingList));
-        localStorage.setItem('ricettario_ia_pwa_mealplan_v1', JSON.stringify(state.mealPlan));
       } catch {
         // Ignora se bloccato dall'iframe/sandbox
       }
@@ -547,7 +507,7 @@
       }
 
       if (manualTrigger) {
-        showToast(`Dati salvati nella memoria del dispositivo (${nowIso})!`);
+        showToast('Dati salvati nella memoria del dispositivo!');
       }
     }
 
@@ -562,14 +522,6 @@
         let changed = false;
         if (Array.isArray(savedSnap.golosona_recipes_v1) && savedSnap.golosona_recipes_v1.length > 0) {
           state.recipes = savedSnap.golosona_recipes_v1;
-          changed = true;
-        }
-        if (Array.isArray(savedSnap.golosona_shopping_v1)) {
-          state.shoppingList = savedSnap.golosona_shopping_v1;
-          changed = true;
-        }
-        if (savedSnap.golosona_mealplan_v1 && typeof savedSnap.golosona_mealplan_v1 === 'object') {
-          state.mealPlan = savedSnap.golosona_mealplan_v1;
           changed = true;
         }
         if (savedSnap.golosona_gemini_api_key_v1 && !state.geminiApiKey) {
@@ -609,7 +561,7 @@
     }
 
     // =========================================================================
-    // 4. UTILITÀ, CONVERSIONE METRICA ITALIANA & ESTRAZIONE SOCIAL
+    // 4. UTILITÀ DI CONVERSIONE METRICA ITALIANA & FORMATTAZIONE
     // =========================================================================
     function escapeHtml(str) {
       return String(str ?? '')
@@ -619,112 +571,142 @@
         .replace(/"/g, '&quot;');
     }
 
-    function formatQuantity(qty, ratio = 1) {
-      const scaled = Number(qty) * ratio;
-      if (isNaN(scaled) || scaled <= 0) return '';
-      if (Number.isInteger(scaled)) return String(scaled);
-      return String(Math.round(scaled * 10) / 10).replace('.', ',');
+    function detectSocialPlatform(url) {
+      if (!url || !url.trim()) return null;
+      const lower = url.trim().toLowerCase();
+      if (lower.includes('tiktok.com') || lower.includes('vm.tiktok')) return SOCIAL_PLATFORMS.find((p) => p.id === 'TikTok');
+      if (lower.includes('instagram.com') || lower.includes('instagr.am')) return SOCIAL_PLATFORMS.find((p) => p.id === 'Instagram');
+      if (lower.includes('youtube.com') || lower.includes('youtu.be')) return SOCIAL_PLATFORMS.find((p) => p.id === 'YouTube');
+      if (lower.includes('facebook.com') || lower.includes('fb.watch') || lower.includes('fb.com')) return SOCIAL_PLATFORMS.find((p) => p.id === 'Facebook');
+      if (lower.includes('pinterest.') || lower.includes('pin.it')) return SOCIAL_PLATFORMS.find((p) => p.id === 'Pinterest');
+      if (lower.includes('x.com') || lower.includes('twitter.com') || lower.includes('threads.net')) return SOCIAL_PLATFORMS.find((p) => p.id === 'X / Threads');
+      if (lower.startsWith('http://') || lower.startsWith('https://') || lower.includes('.')) return SOCIAL_PLATFORMS.find((p) => p.id === 'Web');
+      return null;
     }
 
     function convertUnitToItalianMetric(quantity, unit, ingredientName = '') {
-      const qty = Number(quantity) || 0;
-      const u = String(unit || '').trim().toLowerCase().replace(/\.$/, '');
-      const nameLower = String(ingredientName || '').toLowerCase();
+      const qty = Number(quantity) || 1;
+      const u = (unit || '').trim().toLowerCase();
+      const nameLower = (ingredientName || '').toLowerCase();
 
-      const isLiquid = /(acqua|latte|olio|brodo|vino|succo|panna|aceto|caffe|caffè|water|milk|oil|broth|wine|juice|cream|vinegar|coffee)/i.test(
-        nameLower
-      );
+      const isLiquid =
+        nameLower.includes('acqua') ||
+        nameLower.includes('latte') ||
+        nameLower.includes('olio') ||
+        nameLower.includes('brodo') ||
+        nameLower.includes('vino') ||
+        nameLower.includes('panna') ||
+        nameLower.includes('succo') ||
+        nameLower.includes('caffè');
 
-      if (u === 'cup' || u === 'cups' || u === 'tazza' || u === 'tazze') {
-        if (isLiquid) return { quantity: Math.round(qty * 240), unit: 'ml' };
-        if (/(farina|flour|zucchero a velo|cacao)/i.test(nameLower)) {
-          return { quantity: Math.round(qty * 125), unit: 'g' };
-        }
-        return { quantity: Math.round(qty * 160), unit: 'g' };
-      }
-
-      if (u === 'fl oz' || u === 'floz' || u === 'fluid ounce' || u === 'fluid ounces') {
-        return { quantity: Math.round(qty * 30), unit: 'ml' };
-      }
-
-      if (u === 'oz' || u === 'ounce' || u === 'ounces' || u === 'oncia' || u === 'once') {
+      if (['oz', 'ounce', 'ounces', 'oncia', 'once'].includes(u)) {
         return { quantity: Math.round(qty * 28.35), unit: 'g' };
       }
-
-      if (u === 'lb' || u === 'lbs' || u === 'pound' || u === 'pounds' || u === 'libbra' || u === 'libbre') {
+      if (['lb', 'lbs', 'pound', 'pounds', 'libbra', 'libbre'].includes(u)) {
         return { quantity: Math.round(qty * 453.6), unit: 'g' };
       }
-
-      if (u === 'tbsp' || u === 'tablespoon' || u === 'tablespoons') {
-        return { quantity: Math.round(qty * 10) / 10, unit: qty === 1 ? 'cucchiaio' : 'cucchiai' };
+      if (['fl oz', 'fl. oz', 'fluid ounce', 'fluid ounces'].includes(u)) {
+        return { quantity: Math.round(qty * 29.57), unit: 'ml' };
       }
-
-      if (u === 'tsp' || u === 'teaspoon' || u === 'teaspoons') {
-        return { quantity: Math.round(qty * 10) / 10, unit: qty === 1 ? 'cucchiaino' : 'cucchiaini' };
+      if (['cup', 'cups', 'tazza', 'tazze'].includes(u)) {
+        if (isLiquid) return { quantity: Math.round(qty * 240), unit: 'ml' };
+        if (nameLower.includes('farina') || nameLower.includes('cacao') || nameLower.includes('zucchero a velo')) {
+          return { quantity: Math.round(qty * 125), unit: 'g' };
+        }
+        return { quantity: Math.round(qty * 180), unit: 'g' };
       }
-
-      if (u === 'stick' || u === 'sticks') {
-        return { quantity: Math.round(qty * 113), unit: 'g' };
-      }
-
-      if (u === 'inch' || u === 'inches' || u === 'in') {
-        return { quantity: Math.round(qty * 2.5 * 10) / 10, unit: 'cm' };
-      }
-
-      if (u === 'pint' || u === 'pints' || u === 'pt') {
+      if (['pint', 'pints', 'pinta', 'pinte'].includes(u)) {
         return { quantity: Math.round(qty * 473), unit: 'ml' };
       }
-
-      if (u === 'quart' || u === 'quarts' || u === 'qt') {
+      if (['quart', 'quarts', 'quarto'].includes(u)) {
         return { quantity: Math.round(qty * 946), unit: 'ml' };
+      }
+      if (['gallon', 'gallons', 'gallone', 'galloni'].includes(u)) {
+        return { quantity: Math.round(qty * 3785), unit: 'ml' };
+      }
+      if (['tbsp', 'tablespoon', 'tablespoons'].includes(u)) {
+        return { quantity: qty, unit: qty === 1 ? 'cucchiaio' : 'cucchiai' };
+      }
+      if (['tsp', 'teaspoon', 'teaspoons'].includes(u)) {
+        return { quantity: qty, unit: qty === 1 ? 'cucchiaino' : 'cucchiaini' };
+      }
+      if (['pinch', 'pinches'].includes(u)) {
+        return { quantity: 1, unit: 'pizzico' };
+      }
+      if (['clove', 'cloves'].includes(u)) {
+        return { quantity: qty, unit: qty === 1 ? 'spicchio' : 'spicchi' };
+      }
+      if (['slice', 'slices'].includes(u)) {
+        return { quantity: qty, unit: qty === 1 ? 'fetta' : 'fette' };
+      }
+      if (['piece', 'pieces', 'pcs', 'unit', 'units'].includes(u)) {
+        return { quantity: qty, unit: 'pz' };
+      }
+      if (['gram', 'grams', 'grammi', 'gr'].includes(u)) {
+        return { quantity: qty, unit: 'g' };
+      }
+      if (['kilogram', 'kilograms', 'kilo', 'kilos'].includes(u)) {
+        return { quantity: qty, unit: 'kg' };
+      }
+      if (['milliliter', 'milliliters', 'millilitri'].includes(u)) {
+        return { quantity: qty, unit: 'ml' };
+      }
+      if (['liter', 'liters', 'litre', 'litres', 'litri'].includes(u)) {
+        return { quantity: qty, unit: 'l' };
+      }
+      if (['to taste', 'as needed'].includes(u)) {
+        return { quantity: 1, unit: 'q.b.' };
       }
 
       return { quantity: qty, unit: unit || 'pz' };
     }
 
-    function convertStepTemperaturesToCelsius(text) {
-      return String(text || '').replace(
-        /(\d{2,3})\s*(?:°\s*F|degrees?\s*F(?:ahrenheit)?|F\b)/gi,
-        (_, fVal) => {
-          const celsius = Math.round(((Number(fVal) - 32) * 5) / 9 / 5) * 5;
-          return `${celsius}°C`;
-        }
-      );
+    function convertTextTemperaturesAndMeasuresToMetric(text) {
+      if (!text) return '';
+      let out = String(text);
+
+      out = out.replace(/(\d{2,3})\s*°?\s*(?:F|fahrenheit)\b/gi, (_, fStr) => {
+        const f = Number(fStr);
+        const c = Math.round(((f - 32) * 5) / 9 / 5) * 5;
+        return `${c} °C`;
+      });
+
+      out = out.replace(/(\d+(?:[.,]\d+)?)\s*(?:inches|inch|pollici)\b/gi, (_, inStr) => {
+        const val = parseFloat(inStr.replace(',', '.'));
+        return `${Math.round(val * 2.54)} cm`;
+      });
+
+      return out;
     }
 
     function normalizeRecipeToItalianMetric(recipe) {
+      const normalizedIngredients = (recipe.ingredients || []).map((ing) => {
+        const converted = convertUnitToItalianMetric(ing.quantity, ing.unit, ing.name);
+        return {
+          ...ing,
+          quantity: converted.quantity,
+          unit: converted.unit,
+          name: convertTextTemperaturesAndMeasuresToMetric(ing.name || '')
+        };
+      });
+
+      const normalizedSteps = (recipe.steps || []).map((step) =>
+        convertTextTemperaturesAndMeasuresToMetric(step)
+      );
+
       return {
         ...recipe,
-        ingredients: (recipe.ingredients || []).map((ing) => {
-          const converted = convertUnitToItalianMetric(ing.quantity, ing.unit, ing.name);
-          return {
-            ...ing,
-            quantity: converted.quantity,
-            unit: converted.unit
-          };
-        }),
-        steps: (recipe.steps || []).map((step) => convertStepTemperaturesToCelsius(step))
+        title: convertTextTemperaturesAndMeasuresToMetric(recipe.title || 'Ricetta'),
+        ingredients: normalizedIngredients,
+        steps: normalizedSteps
       };
     }
 
-    function detectSocialPlatform(url) {
-      if (!url || !url.trim()) return null;
-      const lower = url.trim().toLowerCase();
-      if (lower.includes('tiktok.com') || lower.includes('vm.tiktok'))
-        return SOCIAL_PLATFORMS.find((p) => p.id === 'TikTok');
-      if (lower.includes('instagram.com') || lower.includes('instagr.am'))
-        return SOCIAL_PLATFORMS.find((p) => p.id === 'Instagram');
-      if (lower.includes('youtube.com') || lower.includes('youtu.be'))
-        return SOCIAL_PLATFORMS.find((p) => p.id === 'YouTube');
-      if (lower.includes('facebook.com') || lower.includes('fb.watch') || lower.includes('fb.com'))
-        return SOCIAL_PLATFORMS.find((p) => p.id === 'Facebook');
-      if (lower.includes('pinterest.') || lower.includes('pin.it'))
-        return SOCIAL_PLATFORMS.find((p) => p.id === 'Pinterest');
-      if (lower.includes('x.com') || lower.includes('twitter.com') || lower.includes('threads.net'))
-        return SOCIAL_PLATFORMS.find((p) => p.id === 'X / Threads');
-      if (lower.startsWith('http://') || lower.startsWith('https://') || lower.includes('.'))
-        return SOCIAL_PLATFORMS.find((p) => p.id === 'Web');
-      return null;
+    function formatQuantity(qty, ratio = 1) {
+      const scaled = Number(qty) * ratio;
+      if (isNaN(scaled) || scaled <= 0) return '';
+      if (Number.isInteger(scaled)) return String(scaled);
+      return String(Math.round(scaled * 10) / 10).replace('.', ',');
     }
 
     function parseRobustJson(rawText) {
@@ -733,6 +715,7 @@
         .replace(/^```\s*/i, '')
         .replace(/```\s*$/i, '')
         .trim();
+
       try {
         return JSON.parse(cleaned);
       } catch {
@@ -741,134 +724,96 @@
         if (firstBrace !== -1 && lastBrace > firstBrace) {
           return JSON.parse(cleaned.slice(firstBrace, lastBrace + 1));
         }
-        throw new Error('JSON non valido');
+        throw new Error('Formato JSON non valido dalla risposta IA');
       }
     }
 
-    async function fetchPublicPageContent(targetUrl) {
-      const cleanUrl = targetUrl.trim();
-      if (!/^https?:\/\//i.test(cleanUrl)) return '';
+    // =========================================================================
+    // 5. ESTRAZIONE E TRADUZIONE CON GEMINI IA + PARSER LOCALE DI RISERVA
+    // =========================================================================
+    function cleanExtractedWebContent(raw) {
+      if (!raw) return '';
+      return String(raw)
+        .replace(/!\[[^\]]*\]\([^)]*\)/g, ' ')
+        .replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')
+        .replace(/https?:\/\/\S+/g, ' ')
+        .replace(/<[^>]+>/g, ' ')
+        .replace(/\n{3,}/g, '\n\n')
+        .trim();
+    }
 
-      if (cleanUrl.toLowerCase().includes('tiktok.com') && !cleanUrl.toLowerCase().includes('vm.tiktok')) {
-        try {
-          const oembedRes = await fetch(
-            `https://www.tiktok.com/oembed?url=${encodeURIComponent(cleanUrl)}`,
-            { signal: AbortSignal.timeout(5000) }
-          );
-          if (oembedRes.ok) {
-            const data = await oembedRes.json();
-            if (data?.title) {
-              return `Autore TikTok: ${data.author_name || ''}\nDescrizione video TikTok: ${data.title}`;
-            }
-          }
-        } catch {
-          // Prosegui con fallback
-        }
-      }
+    async function fetchPublicPageContext(url) {
+      const cleanUrl = url.trim();
+      const snippets = [];
 
-      if (cleanUrl.toLowerCase().includes('youtube.com') || cleanUrl.toLowerCase().includes('youtu.be')) {
-        try {
-          const ytOembed = await fetch(
-            `https://www.youtube.com/oembed?url=${encodeURIComponent(cleanUrl)}&format=json`,
-            { signal: AbortSignal.timeout(5000) }
-          );
-          if (ytOembed.ok) {
-            const data = await ytOembed.json();
-            if (data?.title) {
-              return `Titolo video YouTube: ${data.title}\nCanale: ${data.author_name || ''}`;
-            }
-          }
-        } catch {
-          // Prosegui con Jina
-        }
-      }
-
+      // 1. Prova endpoint oEmbed pubblici (YouTube, TikTok) per ottenere titolo e autore reali
       try {
-        const jinaUrl = `https://r.jina.ai/${cleanUrl}`;
-        const res = await fetch(jinaUrl, {
-          headers: {
-            Accept: 'text/plain',
-            'X-Retain-Images': 'none'
-          },
-          signal: AbortSignal.timeout(6500)
-        });
-        if (res.ok) {
-          const txt = await res.text();
-          if (txt && txt.trim().length > 100 && !/403 Forbidden|captcha|not in search index/i.test(txt.slice(0, 300))) {
-            // Rimuove immagini Markdown, URL e rumore visivo mantenendo solo testo e istruzioni
-            const cleanedText = txt
-              .replace(/!\[[^\]]*\]\([^)]+\)/g, '')
-              .replace(/https?:\/\/\S+/g, '')
-              .replace(/\n{3,}/g, '\n\n')
-              .trim();
-            return cleanedText.slice(0, 7500);
+        let oembedUrl = null;
+        if (/youtube\.com|youtu\.be/i.test(cleanUrl)) {
+          oembedUrl = `https://www.youtube.com/oembed?url=${encodeURIComponent(cleanUrl)}&format=json`;
+        } else if (/tiktok\.com/i.test(cleanUrl)) {
+          oembedUrl = `https://www.tiktok.com/oembed?url=${encodeURIComponent(cleanUrl)}`;
+        }
+        if (oembedUrl) {
+          const res = await fetch(oembedUrl);
+          if (res.ok) {
+            const data = await res.json();
+            if (data.title) snippets.push(`Titolo/Descrizione: ${data.title}`);
+            if (data.author_name) snippets.push(`Autore: ${data.author_name}`);
           }
         }
       } catch {
-        // Fallback
+        // Ignora errori CORS oEmbed
       }
 
-      return '';
+      // 2. Prova proxy di lettura testuale Jina Reader (estrae solo testo pulito di pagine web/blog/social)
+      try {
+        const readerRes = await fetch(`https://r.jina.ai/${cleanUrl}`, {
+          headers: { Accept: 'text/plain' }
+        });
+        if (readerRes.ok) {
+          const txt = cleanExtractedWebContent(await readerRes.text());
+          if (txt && txt.length > 80) {
+            snippets.push(txt.slice(0, 4500));
+          }
+        }
+      } catch {
+        // Ignora se non raggiungibile
+      }
+
+      return snippets.join('\n\n').trim();
     }
 
-    // Parser locale intelligente di fallback (funziona anche senza chiave API o offline su didascalie e testi)
-    function parseRecipeLocallyFromText(rawText, sourceUrl = '', platformName = '') {
-      const lines = String(rawText || '')
+    function parseRecipeLocallyFallback(rawText, platformName = null, sourceUrl = null) {
+      const cleaned = cleanExtractedWebContent(rawText);
+      const lines = cleaned
         .split(/\r?\n/)
-        .map((l) => l.replace(/^[-•*▪◦]\s*/, '').trim())
-        .filter(Boolean);
+        .map((l) => l.replace(/^[-*•\d.)]+\s*/, '').trim())
+        .filter((l) => l.length > 1);
 
-      if (lines.length < 2) return null;
-
-      let title = lines[0].replace(/^#+\s*/, '').slice(0, 85);
-      if (title.length < 3) title = 'Ricetta Importata';
-
+      const title = lines[0]?.slice(0, 70) || 'Ricetta Importata';
       const ingredients = [];
       const steps = [];
-      let section = 'auto';
 
-      for (let i = 1; i < lines.length; i++) {
-        const line = lines[i];
-        if (/^ingredienti\b/i.test(line)) {
-          section = 'ingredients';
-          continue;
-        }
-        if (/^(procedimento|preparazione|passaggi|istruzioni|method|steps)\b/i.test(line)) {
-          section = 'steps';
-          continue;
-        }
-
-        const ingMatch = line.match(
-          /^(\d+(?:[.,]\d+)?)\s*(g|gr|grammi|kg|ml|cl|l|litri|pz|pezzi|uova|cucchiai|cucchiaio|cucchiaini|cucchiaino|cups?|oz|lbs?|tbsp|tsp|spicchi|spicchio|fette|rametti|foglie)?\s+(?:di\s+)?(.+)$/i
-        );
-        const stepMatch = line.match(/^(?:step\s*)?(\d+)[).:-]\s+(.+)$/i);
-
-        if (section === 'steps' || (stepMatch && line.length > 28)) {
-          steps.push(stepMatch ? stepMatch[2].trim() : line);
-        } else if (section === 'ingredients' || (ingMatch && line.length <= 75)) {
-          if (ingMatch) {
-            ingredients.push({
-              quantity: parseFloat(ingMatch[1].replace(',', '.')),
-              unit: ingMatch[2] || 'pz',
-              name: ingMatch[3].trim(),
-              aisle: 'Dispensa'
-            });
-          } else {
-            ingredients.push({
-              quantity: 1,
-              unit: 'q.b.',
-              name: line,
-              aisle: 'Dispensa'
-            });
-          }
-        } else if (line.length > 35) {
+      lines.slice(1).forEach((line) => {
+        const m = line.match(/^(\d+(?:[.,]\d+)?)\s*(g|gr|kg|ml|l|cl|pz|cucchiai|cucchiaio|cucchiaini|cucchiaino|spicchi|spicchio|fette|fetta|oz|lb|cup|cups|tbsp|tsp)?\s+(.+)$/i);
+        if (m && line.length < 75) {
+          ingredients.push({
+            quantity: parseFloat(m[1].replace(',', '.')),
+            unit: m[2] || 'pz',
+            name: m[3].trim(),
+            aisle: 'Dispensa'
+          });
+        } else if (line.length >= 18) {
           steps.push(line);
         }
-      }
+      });
 
-      if (ingredients.length === 0) return null;
+      if (ingredients.length === 0) {
+        ingredients.push({ quantity: 1, unit: 'q.b.', name: 'Ingredienti da completare', aisle: 'Dispensa' });
+      }
       if (steps.length === 0) {
-        steps.push('Prepara tutti gli ingredienti pesati e procedi con la cottura seguendo il video o le note originali.');
+        steps.push(cleaned || 'Segui la preparazione della ricetta salvata.');
       }
 
       return normalizeRecipeToItalianMetric({
@@ -879,8 +824,8 @@
         prepTime: 15,
         cookTime: 15,
         servings: 2,
-        sourcePlatform: sourceUrl ? platformName || 'Web' : undefined,
-        sourceUrl: sourceUrl ? sourceUrl.trim() : undefined,
+        sourcePlatform: platformName || undefined,
+        sourceUrl: sourceUrl || undefined,
         nutrition: { calories: 450, protein: 18, carbs: 50, fat: 16 },
         ingredients,
         steps,
@@ -892,246 +837,177 @@
     async function extractRecipeWithGemini(userInput, mode = 'extract', extraNotes = '') {
       const apiKey = (state.geminiApiKey || '').replace(/[\s"'`]+/g, '').trim();
       const isUrlMode = mode === 'url';
-      const candidateModels = ['gemini-2.5-flash', 'gemini-2.5-flash-lite', 'gemini-3-flash-preview'];
-
       const detectedPlatform = isUrlMode ? detectSocialPlatform(userInput) : null;
       const platformName = detectedPlatform?.id || 'Web';
 
       if (apiKey.startsWith('AQ.')) {
-        state.showApiKeyBox = true;
-        throw new Error(
-          'Errore 401: la chiave che inizia con "AQ." è una chiave Vertex AI non compatibile. Genera una chiave standard (che inizia con "AIzaSy...") su aistudio.google.com/apikey!'
-        );
+        throw new Error('Chiave "AQ." non compatibile (Vertex AI). Usa una chiave "AIzaSy..." da Google AI Studio!');
       }
 
-      let fetchedPageContent = '';
+      let fetchedContext = '';
       if (isUrlMode) {
-        fetchedPageContent = await fetchPublicPageContent(userInput);
+        fetchedContext = await fetchPublicPageContext(userInput);
       }
 
-      const systemPrompt = `Sei un estrattore culinario rigoroso e preciso.
-REGOLA ASSOLUTA ANTI-ALLUCINAZIONE:
-- NON DEVI MAI INVENTARE ingredienti, dosi o passaggi se non trovi informazioni reali sulla ricetta dal link o dal testo fornito (tranne nella modalità esplicita "generate").
-- Se il link social è privato, non indicizzato, privo di ricetta o non riesci a trovare i dati reali, restituisci obbligatoriamente:
-  { "found": false, "reason": "Spiegazione chiara del motivo per cui i dati non sono recuperabili" }
-- Se invece trovi la ricetta reale:
-  1. TRADUZIONE INTEGRALE OBBLIGATORIA IN ITALIANO: qualunque sia la lingua originale (inglese, francese, spagnolo, tedesco, ecc.), traduci TUTTO al 100% in italiano naturale e corretto (titolo, nomi degli ingredienti, note e ogni singolo passaggio delle istruzioni). Non lasciare mai frasi o parole in lingua straniera.
-  2. SOLO INGREDIENTI E ISTRUZIONI: importa esclusivamente gli ingredienti e le istruzioni operative della ricetta. Ignora completamente immagini, URL, crediti fotografici, pubblicità, commenti o storie personali non pertinenti alla preparazione.
-  3. Converti tutte le unità anglosassoni nel sistema metrico italiano (g, ml, cucchiai, cucchiaini, cm, °C).
-  4. Estrai quantità NUMERICHE separate (es. quantity: 250, unit: "g", name: "Farina 00").
-  5. Assegna la corsia tra: "Ortofrutta", "Latticini e Uova", "Carne e Pesce", "Dispensa", "Altro".
-  6. Assegna la categoria tra: "Primi", "Secondi", "Dolci", "Colazione", "Veloci", "Altro".`;
+      const combinedFallbackText = [fetchedContext, extraNotes, !isUrlMode ? userInput : '']
+        .filter(Boolean)
+        .join('\n')
+        .trim();
+
+      if (!apiKey) {
+        if (combinedFallbackText.length >= 15) {
+          return parseRecipeLocallyFallback(combinedFallbackText, isUrlMode ? platformName : null, isUrlMode ? userInput.trim() : null);
+        }
+        throw new Error('Inserisci la tua Chiave API Gemini nel riquadro giallo qui sopra (oppure incolla il testo della ricetta nelle Note extra).');
+      }
+
+      const systemPrompt = `Sei uno chef italiano esperto e un traduttore culinario preciso.
+Il tuo compito è estrarre, tradurre INTEGRALMENTE IN ITALIANO e convertire nel sistema metrico italiano ogni ricetta.
+
+REGOLE OBBLIGATORIE:
+1. TRADUZIONE TOTALE IN ITALIANO: Ogni singolo campo (title, ingredienti, unità di misura e tutti i passaggi in steps) DEVE essere scritto esclusivamente in italiano naturale e corretto, anche se la fonte originale è in inglese, spagnolo, francese o altra lingua.
+2. SOLO INGREDIENTI E ISTRUZIONI: Estrai esclusivamente titolo, ingredienti con dosi metriche e passaggi di preparazione. Ignora completamente immagini, banner, commenti, link, pubblicità o elementi estranei.
+3. CONVERSIONE METRICA ITALIANA: Converti sempre unità anglosassoni (oz -> g, lb -> g, cup -> g o ml, tbsp -> cucchiai, tsp -> cucchiaini, °F -> °C).
+4. Estrai quantità NUMERICHE separate per ogni ingrediente (es. quantity: 250, unit: "g", name: "Farina 00"). Se un ingrediente è "q.b.", metti quantity: 1, unit: "q.b.".
+5. Assegna la categoria principale tra: "Primi", "Secondi", "Dolci", "Colazione", "Veloci", "Altro".
+6. Scegli una singola emoji del piatto (es. 🍝, 🥗, 🍰, 🍳, 🍗, 🍕, 🍲).`;
 
       let promptText = '';
       if (isUrlMode) {
-        const notesBlock = extraNotes.trim()
-          ? `\nDidascalia / note fornite dall'utente:\n"""\n${extraNotes.trim()}\n"""`
-          : '';
-        const fetchedBlock = fetchedPageContent
-          ? `\nContenuto testuale estratto direttamente dalla pagina:\n"""\n${fetchedPageContent}\n"""`
-          : '\n(Nessun contenuto testuale diretto accessibile dal link: verifica tramite Google Search o tramite le note fornite dall\'utente).';
+        promptText = `Analizza questa ricetta proveniente dal link ${platformName}: ${userInput.trim()}
+${fetchedContext ? `\nContenuto testuale estratto dalla pagina:\n"""\n${fetchedContext}\n"""` : ''}
+${extraNotes?.trim() ? `\nNote o didascalia extra fornite dall'utente:\n"""\n${extraNotes.trim()}\n"""` : ''}
 
-        promptText = `Analizza questo link ${platformName}: ${userInput.trim()}${notesBlock}${fetchedBlock}
-
-Se non trovi i dati reali della ricetta né nella pagina, né su Google Search, né nelle note dell'utente, NON inventare nulla e rispondi con {"found": false, "reason": "..."}.
-Se trovi la ricetta reale, traducila INTEGRALMENTE in italiano, importa SOLO ingredienti e istruzioni (escludendo immagini, link o elementi extra), convertila in unità metriche italiane e restituisci SOLO un JSON valido:
+Estrai la ricetta completa, traduci TUTTO in italiano, converti le dosi in unità metriche italiane (g, ml, °C) e restituisci ESCLUSIVAMENTE un oggetto JSON valido con questa struttura:
 {
-  "found": true,
-  "title": "Titolo in italiano",
+  "title": "Titolo della ricetta tradotto in italiano",
   "category": "Primi | Secondi | Dolci | Colazione | Veloci | Altro",
   "emoji": "🍝",
   "prepTime": 15,
   "cookTime": 20,
   "servings": 4,
-  "sourceAuthor": "@autore",
+  "sourceAuthor": "@autore_o_sito",
   "nutrition": { "calories": 500, "protein": 20, "carbs": 60, "fat": 18 },
   "ingredients": [
     { "quantity": 200, "unit": "g", "name": "Nome ingrediente in italiano", "aisle": "Dispensa" }
   ],
-  "steps": ["Istruzione 1 in italiano...", "Istruzione 2 in italiano..."]
+  "steps": ["Passaggio 1 in italiano...", "Passaggio 2 in italiano..."]
 }`;
       } else if (mode === 'generate') {
-        promptText = `Crea una ricetta realizzabile completamente in italiano (unità metriche italiane g, ml, °C), riportando solo ingredienti e istruzioni, partendo da questa richiesta: "${userInput}". Restituisci SOLO JSON con "found": true e tutti i campi della ricetta.`;
+        promptText = `Inventa una ricetta deliziosa e realizzabile in italiano partendo da questa richiesta: "${userInput}". Restituisci ESCLUSIVAMENTE un oggetto JSON valido con i campi title, category, emoji, prepTime, cookTime, servings, nutrition, ingredients, steps.`;
       } else {
-        promptText = `Estrai la ricetta reale presente in questo testo, traducendola INTEGRALMENTE in italiano (titolo, ingredienti e passaggi), importando SOLO ingredienti e istruzioni (senza immagini o testo superfluo) e convertendola in unità metriche italiane. Se il testo non contiene una ricetta reale, NON inventare nulla e rispondi {"found": false, "reason": "Il testo non contiene ingredienti o passaggi di una ricetta."}.\n\nTesto:\n"""\n${userInput}\n"""`;
+        promptText = `Estrai, pulisci, traduci INTEGRALMENTE IN ITALIANO e struttura la seguente ricetta (solo ingredienti e istruzioni): \n\n"${cleanExtractedWebContent(userInput)}"\n\nRestituisci ESCLUSIVAMENTE un oggetto JSON valido con i campi title, category, emoji, prepTime, cookTime, servings, sourceAuthor, nutrition, ingredients, steps.`;
       }
 
-      const basePayload = {
-        contents: [{ parts: [{ text: promptText }] }],
-        systemInstruction: { parts: [{ text: systemPrompt }] }
-      };
+      const modelsToTry = ['gemini-2.5-flash', 'gemini-2.0-flash'];
+      let lastError = null;
 
-      // Se abbiamo già estratto il contenuto della pagina o le note dell'utente, NON usiamo google_search
-      // perché Google Search Grounding ha una quota gratuita bassissima che causa quasi sempre errore 429!
-      const hasDirectContext = Boolean(fetchedPageContent.trim() || extraNotes.trim());
-      const useSearchFirst = isUrlMode && !hasDirectContext;
-
-      async function callGeminiOnce(modelName, withSearch) {
+      for (const modelName of modelsToTry) {
         const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${encodeURIComponent(apiKey)}`;
-        const bodyObj = withSearch ? { ...basePayload, tools: [{ google_search: {} }] } : basePayload;
-        return fetch(apiUrl, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(bodyObj)
-        });
-      }
-
-      let res = null;
-      let lastStatus = 0;
-      let lastErrorDetail = '';
-
-      // 1. Se useSearchFirst è attivo, proviamo 1 volta con google_search; se dà 429 (quota search esaurita),
-      //    passiamo subito alle chiamate standard senza google_search!
-      if (useSearchFirst) {
-        res = await callGeminiOnce(candidateModels[0], true);
-        lastStatus = res.status;
-        if (!res.ok) {
-          try {
-            const errJson = await res.clone().json();
-            lastErrorDetail = errJson?.error?.message || '';
-          } catch {
-            // Ignora
+        const payload = {
+          contents: [{ parts: [{ text: promptText }] }],
+          systemInstruction: { parts: [{ text: systemPrompt }] },
+          generationConfig: {
+            responseMimeType: 'application/json'
           }
-        }
-      }
+        };
 
-      // 2. Se non è ancora andata a buon fine, prova i modelli standard (senza google_search)
-      if (!res || !res.ok) {
-        for (const modelName of candidateModels) {
-          let delay = 1200;
-          for (let attempt = 0; attempt < 2; attempt++) {
-            res = await callGeminiOnce(modelName, false);
-            lastStatus = res.status;
-
-            if (res.ok) break;
-
-            try {
-              const errJson = await res.clone().json();
-              lastErrorDetail = errJson?.error?.message || lastErrorDetail;
-            } catch {
-              // Ignora
-            }
-
-            if (res.status === 429 || res.status === 503) {
-              if (attempt === 0) {
-                await new Promise((resolve) => setTimeout(resolve, delay));
-                delay *= 2;
-                continue;
-              }
-            } else {
-              break;
-            }
-          }
-
-          if (res && res.ok) break;
-          if (lastStatus !== 429 && lastStatus !== 503 && lastStatus !== 404) break;
-        }
-      }
-
-      if (!res || !res.ok) {
-        if (lastStatus === 429 || lastStatus === 403 || lastStatus === 401 || lastStatus === 400) {
-          const textSource = isUrlMode ? `${extraNotes}\n${fetchedPageContent}` : mode === 'extract' ? userInput : '';
-          const localParsed = parseRecipeLocallyFromText(textSource, isUrlMode ? userInput : '', platformName);
-          if (localParsed) {
-            showToast('Ricetta importata in modalità locale!', 'info');
-            return localParsed;
-          }
-          if (lastStatus === 429) {
-            const isZeroQuota = /limit:\s*0|quota/i.test(lastErrorDetail);
-            throw new Error(
-              isZeroQuota
-                ? 'Errore 429 (Quota API = 0 sul progetto Google Cloud): attiva il piano gratuito o la fatturazione su Google AI Studio, oppure incolla la descrizione della ricetta nelle Note extra qui sotto!'
-                : 'Errore 429: limite richieste al minuto superato. Attendi 20 secondi o incolla la descrizione nelle Note extra!'
-            );
-          }
-          state.showApiKeyBox = true;
-          if (lastStatus === 401) {
-            throw new Error(
-              apiKey
-                ? 'Errore 401 (Chiave API non autorizzata): assicurati di usare una chiave "AIzaSy..." generata su aistudio.google.com/apikey (non una chiave "AQ." di Vertex AI).'
-                : 'Errore 401: manca la Chiave API Gemini! Incolla una chiave "AIzaSy..." nel riquadro giallo qui sopra.'
-            );
-          }
-          throw new Error(
-            apiKey
-              ? `Errore ${lastStatus}: ${lastErrorDetail || 'chiave API non valida o con restrizioni.'}`
-              : 'Errore 403: incolla la tua Gemini API Key nel riquadro giallo qui sopra (oppure incolla il testo della ricetta nelle Note extra).'
-          );
-        }
-        throw new Error(`Errore API (${lastStatus})`);
-      }
-      const data = await res.json();
-      const raw = (data?.candidates?.[0]?.content?.parts || []).map((p) => p.text || '').join('\n').trim();
-      if (!raw) throw new Error('Nessuna risposta ricevuta dal servizio IA.');
-
-      const parsed = parseRobustJson(raw);
-      if (parsed.found === false || !Array.isArray(parsed.ingredients) || parsed.ingredients.length === 0) {
-        throw new Error(
-          parsed.reason ||
-            'Non è stato possibile leggere la ricetta dal link (es. link breve TikTok/IG privato). Incolla la didascalia nelle Note extra!'
-        );
-      }
-
-      const validCats = ['Primi', 'Secondi', 'Dolci', 'Colazione', 'Veloci', 'Altro'];
-      let recipeObj = {
-        id: `rec-${Date.now()}`,
-        title: parsed.title || 'Ricetta Importata',
-        category: validCats.includes(parsed.category) ? parsed.category : 'Altro',
-        emoji: parsed.emoji || '🍽️',
-        prepTime: Number(parsed.prepTime) || 15,
-        cookTime: Number(parsed.cookTime) || 15,
-        servings: Math.max(1, Number(parsed.servings) || 2),
-        sourcePlatform: isUrlMode ? platformName : parsed.sourcePlatform || undefined,
-        sourceAuthor: parsed.sourceAuthor || undefined,
-        sourceUrl: isUrlMode ? userInput.trim() : undefined,
-        nutrition: parsed.nutrition || { calories: 450, protein: 18, carbs: 50, fat: 16 },
-        ingredients: parsed.ingredients,
-        steps: Array.isArray(parsed.steps)
-          ? parsed.steps.map((s) => String(s).replace(/!\[[^\]]*\]\([^)]+\)/g, '').replace(/https?:\/\/\S+/g, '').trim()).filter(Boolean)
-          : [],
-        isFavorite: false,
-        createdAt: Date.now()
-      };
-
-      // Verifica automatica lingua: se rileva termini ancora in inglese/straniero, traduce subito in italiano
-      const sampleText = `${recipeObj.title} ${recipeObj.steps.join(' ')}`;
-      if (apiKey && /\b(preheat|bake|stir|whisk|tablespoons?|teaspoons?|minutes|until|golden|bowl|pan|oven|heat|chop|slice)\b/i.test(sampleText)) {
         try {
-          recipeObj = await translateAndConvertExistingRecipe(recipeObj);
-        } catch {
-          // Mantieni risultato già estratto se la seconda chiamata fallisce
+          const response = await fetch(apiUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+          });
+
+          if (!response.ok) {
+            const errBody = await response.text().catch(() => '');
+            if (response.status === 401 || response.status === 403) {
+              throw new Error(`Chiave API non autorizzata (${response.status}). Verifica di aver incollato una chiave AIzaSy... di Google AI Studio.`);
+            }
+            if (response.status === 429) {
+              lastError = new Error('Limite richieste API raggiunto (429). Riprova tra un minuto.');
+              continue;
+            }
+            throw new Error(`Errore API (${response.status}): ${errBody.slice(0, 120)}`);
+          }
+
+          const data = await response.json();
+          const rawText = (data?.candidates?.[0]?.content?.parts || []).map((p) => p.text || '').join('\n').trim();
+          if (!rawText) throw new Error('Risposta vuota dal modello IA.');
+
+          const parsed = parseRobustJson(rawText);
+          const validCategories = ['Primi', 'Secondi', 'Dolci', 'Colazione', 'Veloci', 'Altro'];
+          const normalizedCategory = validCategories.includes(parsed.category) ? parsed.category : 'Altro';
+
+          const recipeObj = normalizeRecipeToItalianMetric({
+            id: `rec-${Date.now()}`,
+            title: parsed.title || 'Ricetta Importata',
+            category: normalizedCategory,
+            emoji: parsed.emoji || '🍽️',
+            prepTime: Number(parsed.prepTime) || 15,
+            cookTime: Number(parsed.cookTime) || 15,
+            servings: Math.max(1, Number(parsed.servings) || 2),
+            sourcePlatform: isUrlMode ? platformName : parsed.sourcePlatform || undefined,
+            sourceAuthor: parsed.sourceAuthor || undefined,
+            sourceUrl: isUrlMode ? userInput.trim() : undefined,
+            nutrition: parsed.nutrition || { calories: 450, protein: 18, carbs: 50, fat: 16 },
+            ingredients: Array.isArray(parsed.ingredients) ? parsed.ingredients : [],
+            steps: Array.isArray(parsed.steps) ? parsed.steps : [],
+            isFavorite: false,
+            createdAt: Date.now()
+          });
+
+          // Controllo automatico: se la ricetta contiene ancora parole inglesi comuni, forza la traduzione in italiano
+          const sampleCheck = `${recipeObj.title} ${recipeObj.steps.join(' ')}`.toLowerCase();
+          if (/\b(preheat|tablespoon|teaspoon|whisk|bake|simmer|stir|until|minutes|bowl|flour|sugar|butter)\b/.test(sampleCheck)) {
+            return await translateAndConvertExistingRecipe(recipeObj);
+          }
+
+          return recipeObj;
+        } catch (err) {
+          lastError = err;
+          if (String(err.message || '').includes('401') || String(err.message || '').includes('403')) {
+            throw err;
+          }
         }
       }
 
-      return normalizeRecipeToItalianMetric(recipeObj);
+      if (combinedFallbackText.length >= 15) {
+        return parseRecipeLocallyFallback(combinedFallbackText, isUrlMode ? platformName : null, isUrlMode ? userInput.trim() : null);
+      }
+
+      throw lastError || new Error('Impossibile estrarre la ricetta.');
     }
 
     async function translateAndConvertExistingRecipe(recipe) {
-      const apiKey = (state.geminiApiKey || '').trim();
+      const apiKey = (state.geminiApiKey || '').replace(/[\s"'`]+/g, '').trim();
+      if (!apiKey || apiKey.startsWith('AQ.')) {
+        return normalizeRecipeToItalianMetric(recipe);
+      }
+
       const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`;
+      const promptText = `Traduci INTEGRALMENTE in italiano corretto e converti nel sistema metrico italiano (g, ml, °C) questa ricetta. Restituisci SOLO JSON valido con title, ingredients (quantity, unit, name, aisle) e steps:\n${JSON.stringify({
+        title: recipe.title,
+        ingredients: recipe.ingredients,
+        steps: recipe.steps
+      })}`;
 
-      const prompt = `Traduci fedelmente in italiano questa ricetta e converti ogni unità anglosassone nel sistema metrico italiano (g, ml, cucchiai, cucchiaini, cm, °C), senza aggiungere né inventare ingredienti o passaggi.\n\nRicetta JSON:\n${JSON.stringify(
-        {
-          title: recipe.title,
-          category: recipe.category,
-          ingredients: recipe.ingredients,
-          steps: recipe.steps
-        }
-      )}`;
-
-      const res = await fetch(apiUrl, {
+      const response = await fetch(apiUrl, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          contents: [{ parts: [{ text: prompt }] }],
+          contents: [{ parts: [{ text: promptText }] }],
           generationConfig: { responseMimeType: 'application/json' }
         })
       });
 
-      if (!res.ok) throw new Error(`Errore traduzione (${res.status})`);
-      const data = await res.json();
-      const raw = (data?.candidates?.[0]?.content?.parts || []).map((p) => p.text || '').join('\n');
-      const parsed = parseRobustJson(raw);
+      if (!response.ok) {
+        return normalizeRecipeToItalianMetric(recipe);
+      }
+
+      const data = await response.json();
+      const rawText = (data?.candidates?.[0]?.content?.parts || []).map((p) => p.text || '').join('\n').trim();
+      const parsed = parseRobustJson(rawText);
 
       return normalizeRecipeToItalianMetric({
         ...recipe,
@@ -1142,101 +1018,103 @@ Se trovi la ricetta reale, traducila INTEGRALMENTE in italiano, importa SOLO ing
     }
 
     // =========================================================================
-    // 5. ESPORTAZIONE PDF VETTORIALE (jsPDF) E CONDIVISIONE PINTEREST
+    // 6. ESPORTAZIONE PDF VETTORIALE (jsPDF) & CONDIVISIONE PINTEREST
     // =========================================================================
     function exportRecipeToPrintablePDF(recipe, targetServings) {
       const ratio = targetServings / (recipe.servings || 1);
       const totalTime = (recipe.prepTime || 0) + (recipe.cookTime || 0);
-      const safeFileName =
-        (recipe.title || 'ricetta')
-          .toLowerCase()
-          .replace(/[^a-z0-9àèéìòù]+/gi, '-')
-          .replace(/^-|-$/g, '') + '.pdf';
 
-      if (window.jspdf && window.jspdf.jsPDF) {
-        try {
+      try {
+        if (window.jspdf && window.jspdf.jsPDF) {
           const { jsPDF } = window.jspdf;
-          const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+          const doc = new jsPDF({ unit: 'mm', format: 'a4' });
+          const margin = 16;
+          const maxWidth = 210 - margin * 2;
           let y = 20;
 
+          const checkPageBreak = (neededHeight = 10) => {
+            if (y + neededHeight > 280) {
+              doc.addPage();
+              y = 20;
+            }
+          };
+
+          // Intestazione Golosona
           doc.setFont('helvetica', 'bold');
           doc.setFontSize(10);
           doc.setTextColor(224, 90, 43);
-          doc.text(`GOLOSONA  •  ${String(recipe.category || '').toUpperCase()}`, 16, y);
-          y += 9;
+          doc.text(`GOLOSONA  •  ${String(recipe.category || 'RICETTA').toUpperCase()}`, margin, y);
+          y += 8;
 
-          doc.setFontSize(20);
+          // Titolo ricetta
+          doc.setFontSize(18);
           doc.setTextColor(38, 35, 34);
-          const titleLines = doc.splitTextToSize(recipe.title || 'Ricetta', 178);
-          doc.text(titleLines, 16, y);
-          y += titleLines.length * 8 + 4;
+          const titleLines = doc.splitTextToSize(String(recipe.title || 'Ricetta'), maxWidth);
+          doc.text(titleLines, margin, y);
+          y += titleLines.length * 7 + 3;
 
+          // Info porzioni e tempi
           doc.setFont('helvetica', 'normal');
           doc.setFontSize(10);
-          doc.setTextColor(90, 84, 79);
-          const metaLine = `Porzioni: ${targetServings} persone   |   Tempo totale: ${totalTime} min${
-            recipe.nutrition?.calories ? `   |   Calorie: ${recipe.nutrition.calories} kcal/pers.` : ''
-          }`;
-          doc.text(metaLine, 16, y);
+          doc.setTextColor(100, 95, 90);
+          const metaLine = `Porzioni: ${targetServings} persone   |   Tempo totale: ${totalTime} min${recipe.nutrition?.calories ? `   |   ${recipe.nutrition.calories} kcal/porz.` : ''}`;
+          doc.text(metaLine, margin, y);
           y += 6;
 
           doc.setDrawColor(230, 221, 210);
-          doc.line(16, y, 194, y);
-          y += 10;
+          doc.line(margin, y, 210 - margin, y);
+          y += 9;
 
+          // Sezione Ingredienti
           doc.setFont('helvetica', 'bold');
           doc.setFontSize(13);
-          doc.setTextColor(59, 110, 82);
-          doc.text(`Ingredienti (${targetServings} persone)`, 16, y);
+          doc.setTextColor(224, 90, 43);
+          doc.text(`Ingredienti (${targetServings} persone)`, margin, y);
           y += 7;
 
           doc.setFont('helvetica', 'normal');
           doc.setFontSize(11);
           doc.setTextColor(38, 35, 34);
           (recipe.ingredients || []).forEach((ing) => {
-            if (y > 272) {
-              doc.addPage();
-              y = 20;
-            }
             const qty = formatQuantity(ing.quantity, ratio);
-            const line = `• ${qty ? `${qty} ${ing.unit} ` : ''}${ing.name}`;
-            const wrapped = doc.splitTextToSize(line, 176);
-            doc.text(wrapped, 18, y);
-            y += wrapped.length * 6;
+            const lineText = `• ${qty ? `${qty} ${ing.unit} ` : ''}${ing.name}`;
+            const wrapped = doc.splitTextToSize(lineText, maxWidth);
+            checkPageBreak(wrapped.length * 6);
+            doc.text(wrapped, margin, y);
+            y += wrapped.length * 5.8;
           });
 
           y += 6;
-          if (y > 265) {
-            doc.addPage();
-            y = 20;
-          }
+          checkPageBreak(14);
 
+          // Sezione Preparazione
           doc.setFont('helvetica', 'bold');
           doc.setFontSize(13);
-          doc.setTextColor(224, 90, 43);
-          doc.text('Preparazione', 16, y);
-          y += 8;
+          doc.setTextColor(59, 110, 82);
+          doc.text('Preparazione', margin, y);
+          y += 7;
 
           doc.setFont('helvetica', 'normal');
           doc.setFontSize(11);
           doc.setTextColor(38, 35, 34);
           (recipe.steps || []).forEach((step, idx) => {
             const stepText = `${idx + 1}. ${step}`;
-            const wrapped = doc.splitTextToSize(stepText, 176);
-            if (y + wrapped.length * 6 > 276) {
-              doc.addPage();
-              y = 20;
-            }
-            doc.text(wrapped, 16, y);
-            y += wrapped.length * 6 + 3;
+            const wrapped = doc.splitTextToSize(stepText, maxWidth);
+            checkPageBreak(wrapped.length * 6 + 3);
+            doc.text(wrapped, margin, y);
+            y += wrapped.length * 5.8 + 2.5;
           });
 
-          doc.save(safeFileName);
-          showToast(`PDF "${safeFileName}" scaricato!`);
+          const safeFileName = String(recipe.title || 'ricetta')
+            .toLowerCase()
+            .replace(/[^a-z0-9àèéìòù]+/gi, '-')
+            .replace(/^-|-$/g, '');
+          doc.save(`golosona-${safeFileName || 'ricetta'}.pdf`);
+          showToast('File PDF scaricato con successo!');
           return;
-        } catch {
-          // Fallback stampa browser
         }
+      } catch {
+        // Fallback stampa browser
       }
 
       window.print();
@@ -1244,61 +1122,55 @@ Se trovi la ricetta reale, traducila INTEGRALMENTE in italiano, importa SOLO ing
 
     function openPinterestModal(recipe) {
       const modal = document.getElementById('pinterest-modal');
+      if (!modal) return;
       const ratio = state.targetServings / (recipe.servings || 1);
-      const ingSummary = recipe.ingredients
+      const ingSummary = (recipe.ingredients || [])
         .map((i) => `${formatQuantity(i.quantity, ratio)} ${i.unit} ${i.name}`.trim())
-        .join('\n• ');
-
-      const shareText = `${recipe.emoji || '🍽️'} ${recipe.title} (${state.targetServings} persone)\n\nIngredienti:\n• ${ingSummary}`;
-      const shareUrl =
-        recipe.sourceUrl && recipe.sourceUrl.startsWith('http')
-          ? recipe.sourceUrl
-          : window.location.href;
-      const pinterestUrl = `https://www.pinterest.com/pin/create/button/?url=${encodeURIComponent(
-        shareUrl
-      )}&description=${encodeURIComponent(shareText)}`;
+        .join(', ');
+      const description = `${recipe.emoji || '🍽️'} ${recipe.title} (${state.targetServings} persone) — Ingredienti: ${ingSummary}`;
+      const shareUrl = recipe.sourceUrl && recipe.sourceUrl.startsWith('http') ? recipe.sourceUrl : window.location.href;
+      const pinterestUrl = `https://www.pinterest.com/pin/create/button/?url=${encodeURIComponent(shareUrl)}&description=${encodeURIComponent(description)}`;
 
       modal.innerHTML = `
-        <div class="bg-white rounded-3xl p-5 w-full space-y-4 border border-[#EDE6DC] shadow-2xl">
+        <div class="bg-white rounded-3xl p-5 w-full max-w-sm shadow-2xl border border-[#EDE6DC] space-y-4">
           <div class="flex items-center justify-between">
             <h3 class="font-extrabold text-base text-[#262322] flex items-center gap-2">
-              <span>📌</span> Condividi su Pinterest
+              <span>📌</span><span>Condividi su Pinterest</span>
             </h3>
             <button id="close-pin-modal" class="p-1.5 rounded-full bg-[#FAF7F2] text-[#7A726D]">
               <i data-lucide="x" class="w-4 h-4"></i>
             </button>
           </div>
-          <div class="bg-[#FAF7F2] border border-[#E6DDD2] rounded-2xl p-3.5 text-xs text-[#262322] whitespace-pre-line max-h-52 overflow-y-auto">
-            ${escapeHtml(shareText)}
-          </div>
-          <div class="grid grid-cols-2 gap-2">
-            <button id="copy-pin-text" class="py-3 rounded-2xl bg-[#FAF7F2] border border-[#E6DDD2] text-xs font-bold text-[#262322]">
+          <p class="text-xs text-[#665E59] leading-relaxed">
+            Salva <strong>${escapeHtml(recipe.title)}</strong> con le dosi già ricalcolate per <strong>${state.targetServings} persone</strong>.
+          </p>
+          <div class="flex gap-2">
+            <a href="${pinterestUrl}" target="_blank" rel="noopener noreferrer" class="flex-1 bg-[#E60023] hover:bg-[#AD081B] text-white font-bold text-xs py-3 rounded-2xl text-center shadow-sm">
+              Apri Pinterest ↗
+            </a>
+            <button id="copy-pin-text" class="px-3.5 py-3 rounded-2xl bg-[#FAF7F2] border border-[#E6DDD2] text-xs font-bold text-[#262322]">
               Copia Testo
             </button>
-            <a href="${pinterestUrl}" target="_blank" rel="noopener noreferrer" class="py-3 rounded-2xl bg-[#E60023] text-white text-xs font-bold text-center flex items-center justify-center gap-1.5">
-              <span>Apri Pinterest ↗</span>
-            </a>
           </div>
         </div>
       `;
-
       modal.classList.remove('hidden');
       lucide.createIcons();
 
       document.getElementById('close-pin-modal').onclick = () => modal.classList.add('hidden');
-      document.getElementById('copy-pin-text').onclick = () => {
-        const ta = document.createElement('textarea');
-        ta.value = shareText;
-        document.body.appendChild(ta);
-        ta.select();
-        document.execCommand('copy');
-        document.body.removeChild(ta);
-        showToast('Descrizione copiata negli appunti!');
+      document.getElementById('copy-pin-text').onclick = async () => {
+        try {
+          if (navigator.clipboard) await navigator.clipboard.writeText(description);
+          showToast('Descrizione ricetta copiata negli appunti!');
+        } catch {
+          // Ignora
+        }
+        modal.classList.add('hidden');
       };
     }
 
     // =========================================================================
-    // 7. AZIONI STATO (RICETTE, SPESA, PIANO SETTIMANALE, BACKUP FILE)
+    // 7. AZIONI STATO (RICETTE E BACKUP FILE)
     // =========================================================================
     function exportBackupFile() {
       try {
@@ -1306,9 +1178,7 @@ Se trovi la ricetta reale, traducila INTEGRALMENTE in italiano, importa SOLO ing
           app: 'Golosona',
           version: 1,
           exportedAt: new Date().toISOString(),
-          recipes: state.recipes,
-          shoppingList: state.shoppingList,
-          mealPlan: state.mealPlan
+          recipes: state.recipes
         };
         const jsonString = JSON.stringify(backupData, null, 2);
         const blob = new Blob([jsonString], { type: 'application/json;charset=utf-8' });
@@ -1372,26 +1242,6 @@ Se trovi la ricetta reale, traducila INTEGRALMENTE in italiano, importa SOLO ing
 
           state.recipes = mergedRecipes;
 
-          if (Array.isArray(parsed?.shoppingList) && parsed.shoppingList.length > 0) {
-            const existingShopIds = new Set(state.shoppingList.map((i) => i.id));
-            parsed.shoppingList.forEach((item) => {
-              if (item && item.name && !existingShopIds.has(item.id)) {
-                state.shoppingList.push(item);
-              }
-            });
-          }
-
-          if (parsed?.mealPlan && typeof parsed.mealPlan === 'object') {
-            DAYS_OF_WEEK.forEach((day) => {
-              if (parsed.mealPlan[day]) {
-                state.mealPlan[day] = {
-                  lunch: state.mealPlan[day]?.lunch || parsed.mealPlan[day].lunch || null,
-                  dinner: state.mealPlan[day]?.dinner || parsed.mealPlan[day].dinner || null
-                };
-              }
-            });
-          }
-
           saveStorage();
           state.activeTab = 'recipes';
           state.selectedRecipeId = null;
@@ -1408,52 +1258,6 @@ Se trovi la ricetta reale, traducila INTEGRALMENTE in italiano, importa SOLO ing
       reader.readAsText(file);
     }
 
-    function addIngredientsToShopping(ingredients, ratio = 1) {
-      if (!ingredients || ingredients.length === 0) return;
-
-      ingredients.forEach((item) => {
-        const scaledQty = Math.round(Number(item.quantity || 1) * ratio * 10) / 10;
-        const normName = item.name.trim().toLowerCase();
-        const normUnit = (item.unit || '').trim().toLowerCase();
-
-        const existing = state.shoppingList.find(
-          (ex) =>
-            !ex.checked &&
-            ex.name.trim().toLowerCase() === normName &&
-            (ex.unit || '').trim().toLowerCase() === normUnit
-        );
-
-        if (existing && normUnit !== 'q.b.') {
-          existing.quantity = Math.round((existing.quantity + scaledQty) * 10) / 10;
-        } else {
-          state.shoppingList.push({
-            id: `shop-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
-            name: item.name.trim(),
-            quantity: scaledQty,
-            unit: item.unit || 'pz',
-            aisle: item.aisle || 'Altro',
-            checked: false
-          });
-        }
-      });
-
-      saveStorage();
-      updateShoppingBadge();
-      showToast(`${ingredients.length} ingredienti aggiunti alla lista della spesa!`);
-    }
-
-    function updateShoppingBadge() {
-      const count = state.shoppingList.filter((i) => !i.checked).length;
-      const badge = document.getElementById('shopping-badge');
-      if (!badge) return;
-      if (count > 0) {
-        badge.textContent = count > 99 ? '99+' : String(count);
-        badge.classList.remove('hidden');
-      } else {
-        badge.classList.add('hidden');
-      }
-    }
-
     function updateNavUI() {
       const nav = document.getElementById('bottom-nav');
       if (state.selectedRecipeId) {
@@ -1466,13 +1270,13 @@ Se trovi la ricetta reale, traducila INTEGRALMENTE in italiano, importa SOLO ing
         const tab = btn.dataset.tab;
         const isActive = state.activeTab === tab;
         if (tab === 'import') {
-          btn.className = `nav-btn relative flex flex-col items-center justify-center py-1.5 px-3 rounded-2xl transition-all min-w-[68px] ${
+          btn.className = `nav-btn relative flex flex-col items-center justify-center py-1.5 px-6 rounded-2xl transition-all min-w-[110px] ${
             isActive
               ? 'bg-[#E05A2B] text-white shadow-md shadow-[#E05A2B]/30 scale-105'
               : 'bg-[#E05A2B]/12 text-[#E05A2B]'
           }`;
         } else {
-          btn.className = `nav-btn relative flex flex-col items-center justify-center py-1.5 px-3 rounded-2xl transition-all min-w-[68px] ${
+          btn.className = `nav-btn relative flex flex-col items-center justify-center py-1.5 px-6 rounded-2xl transition-all min-w-[110px] ${
             isActive ? 'text-[#E05A2B] font-semibold' : 'text-[#7A726D]'
           }`;
         }
@@ -1484,7 +1288,6 @@ Se trovi la ricetta reale, traducila INTEGRALMENTE in italiano, importa SOLO ing
     // =========================================================================
     function render() {
       updateNavUI();
-      updateShoppingBadge();
       const main = document.getElementById('main-content');
 
       if (state.selectedRecipeId) {
@@ -1497,10 +1300,8 @@ Se trovi la ricetta reale, traducila INTEGRALMENTE in italiano, importa SOLO ing
         state.selectedRecipeId = null;
       }
 
-      if (state.activeTab === 'recipes') renderRecipesHome(main);
-      else if (state.activeTab === 'import') renderImportView(main);
-      else if (state.activeTab === 'shopping') renderShoppingView(main);
-      else if (state.activeTab === 'planner') renderPlannerView(main);
+      if (state.activeTab === 'import') renderImportView(main);
+      else renderRecipesHome(main);
 
       lucide.createIcons();
     }
@@ -1539,12 +1340,8 @@ Se trovi la ricetta reale, traducila INTEGRALMENTE in italiano, importa SOLO ing
           <div class="flex items-center justify-between gap-2">
             <div class="min-w-0">
               <div class="flex items-center gap-2">
-                <span class="bg-[#E05A2B] text-white p-1.5 rounded-xl shadow-sm shrink-0">
-                  <i data-lucide="chef-hat" class="w-5 h-5"></i>
-                </span>
                 <h1 class="text-lg font-extrabold tracking-tight text-[#262322] truncate">Golosona</h1>
               </div>
-              ${state.lastSavedAt ? `<p class="text-[11px] text-[#7A726D] mt-1">Salvato alle ${escapeHtml(state.lastSavedAt)}</p>` : ''}
             </div>
             <div class="flex items-center gap-1.5 shrink-0">
               <button id="home-btn-api-key" title="Configura Chiave API Gemini" class="px-2.5 py-2.5 rounded-full ${state.geminiApiKey ? 'bg-[#3B6E52]/12 text-[#3B6E52] border border-[#3B6E52]/25' : 'bg-amber-100 text-amber-800 border border-amber-300'} text-xs font-bold flex items-center gap-1 active:scale-95 transition shadow-xs">
@@ -2293,11 +2090,6 @@ Se trovi la ricetta reale, traducila INTEGRALMENTE in italiano, importa SOLO ing
                   })
                   .join('')}
               </ul>
-
-              <button id="add-recipe-to-shop" class="w-full bg-[#FFF0EB] text-[#E05A2B] font-bold text-xs py-3 rounded-2xl flex items-center justify-center gap-2">
-                <i data-lucide="shopping-cart" class="w-4 h-4"></i>
-                <span>Aggiungi dosi (${state.targetServings} pers.) alla Lista della Spesa</span>
-              </button>
             </div>
 
             <!-- Preparazione -->
@@ -2436,10 +2228,6 @@ Se trovi la ricetta reale, traducila INTEGRALMENTE in italiano, importa SOLO ing
         };
       });
 
-      document.getElementById('add-recipe-to-shop').onclick = () => {
-        addIngredientsToShopping(recipe.ingredients, ratio);
-      };
-
       document.getElementById('start-cooking-btn').onclick = () => {
         openCookingModal(recipe, ratio);
       };
@@ -2564,207 +2352,6 @@ Se trovi la ricetta reale, traducila INTEGRALMENTE in italiano, importa SOLO ing
 
       modal.classList.remove('hidden');
       renderModal();
-    }
-
-    // --- SCHERMATA 4: LISTA DELLA SPESA PER CORSIA ---
-    function renderShoppingView(container) {
-      const checkedCount = state.shoppingList.filter((i) => i.checked).length;
-
-      container.innerHTML = `
-        <div class="px-4 pt-6 space-y-5">
-          <div class="flex items-center justify-between">
-            <div>
-              <h1 class="text-xl font-extrabold text-[#262322] flex items-center gap-2">
-                <i data-lucide="shopping-cart" class="w-5 h-5 text-[#3B6E52]"></i>
-                Lista della Spesa
-              </h1>
-              <p class="text-xs text-[#7A726D] mt-1">${state.shoppingList.length - checkedCount} da acquistare · ${checkedCount} nel carrello</p>
-            </div>
-            ${
-              state.shoppingList.length > 0
-                ? `<div class="flex items-center gap-1.5">
-                    ${checkedCount > 0 ? `<button id="shop-clear-checked" class="text-[11px] font-bold px-2.5 py-1.5 rounded-xl bg-[#3B6E52]/12 text-[#3B6E52]">Pulisci spuntati</button>` : ''}
-                    <button id="shop-clear-all" class="text-[11px] font-bold px-2.5 py-1.5 rounded-xl bg-red-50 text-red-600">Svuota</button>
-                  </div>`
-                : ''
-            }
-          </div>
-
-          <form id="shop-quick-form" class="bg-white p-3 rounded-2xl border border-[#EDE6DC] shadow-xs flex gap-2">
-            <input id="shop-new-name" type="text" placeholder="Aggiungi articolo (es. Latte, Pane)..." class="flex-1 bg-[#FAF7F2] border border-[#E6DDD2] rounded-xl px-3 py-2 text-xs focus:outline-none" />
-            <select id="shop-new-aisle" class="bg-[#FAF7F2] border border-[#E6DDD2] rounded-xl px-2 py-2 text-xs">
-              ${AISLES.map((a) => `<option value="${a.id}">${a.emoji} ${a.label}</option>`).join('')}
-            </select>
-            <button type="submit" class="bg-[#3B6E52] text-white px-3 rounded-xl font-bold text-xs">
-              <i data-lucide="plus" class="w-4 h-4"></i>
-            </button>
-          </form>
-
-          ${
-            state.shoppingList.length === 0
-              ? `<div class="bg-white rounded-3xl p-8 text-center border border-[#EDE6DC] shadow-xs">
-                  <div class="text-4xl mb-3">🛒</div>
-                  <h3 class="font-bold text-base text-[#262322]">La lista è vuota</h3>
-                  <p class="text-xs text-[#7A726D] mt-1">Invia gli ingredienti da una ricetta o dal piano settimanale!</p>
-                </div>`
-              : `<div class="space-y-4">
-                  ${AISLES.map((aisle) => {
-                    const aisleItems = state.shoppingList.filter((i) => (i.aisle || 'Altro') === aisle.id);
-                    if (aisleItems.length === 0) return '';
-                    return `
-                      <div class="bg-white rounded-3xl p-4 border border-[#EDE6DC] shadow-xs space-y-2.5">
-                        <div class="flex items-center gap-2 border-b border-[#F3EDE4] pb-2">
-                          <span class="text-base">${aisle.emoji}</span>
-                          <h3 class="font-extrabold text-xs uppercase tracking-wider text-[#5C544F]">${aisle.label}</h3>
-                        </div>
-                        <ul class="divide-y divide-[#F7F3EC]">
-                          ${aisleItems
-                            .map(
-                              (item) => `
-                            <li class="py-2 flex items-center justify-between gap-2">
-                              <button data-shop-id="${item.id}" class="toggle-shop-btn flex items-center gap-3 flex-1 text-left">
-                                <div class="w-5 h-5 rounded-md border flex items-center justify-center shrink-0 ${item.checked ? 'bg-[#3B6E52] border-[#3B6E52] text-white' : 'border-[#CFC6BC]'}">
-                                  ${item.checked ? '<i data-lucide="check" class="w-3.5 h-3.5"></i>' : ''}
-                                </div>
-                                <span class="text-sm ${item.checked ? 'line-through text-[#A39A93]' : 'text-[#262322]'}">
-                                  ${item.unit !== 'q.b.' && item.quantity > 0 ? `<strong class="font-bold text-[#3B6E52] mr-1">${formatQuantity(item.quantity, 1)} ${escapeHtml(item.unit)}</strong>` : ''}
-                                  ${escapeHtml(item.name)}
-                                </span>
-                              </button>
-                              <button data-del-shop="${item.id}" class="del-shop-btn p-1 text-[#B5ABA4]">
-                                <i data-lucide="x" class="w-4 h-4"></i>
-                              </button>
-                            </li>`
-                            )
-                            .join('')}
-                        </ul>
-                      </div>`;
-                  }).join('')}
-                </div>`
-          }
-        </div>
-      `;
-
-      document.getElementById('shop-quick-form').onsubmit = (e) => {
-        e.preventDefault();
-        const name = document.getElementById('shop-new-name').value.trim();
-        const aisle = document.getElementById('shop-new-aisle').value;
-        if (!name) return;
-        addIngredientsToShopping([{ name, quantity: 1, unit: 'pz', aisle }], 1);
-        render();
-      };
-
-      const clearCheckedBtn = document.getElementById('shop-clear-checked');
-      if (clearCheckedBtn) {
-        clearCheckedBtn.onclick = () => {
-          state.shoppingList = state.shoppingList.filter((i) => !i.checked);
-          saveStorage();
-          showToast('Articoli acquistati rimossi', 'info');
-          render();
-        };
-      }
-
-      const clearAllBtn = document.getElementById('shop-clear-all');
-      if (clearAllBtn) {
-        clearAllBtn.onclick = () => {
-          state.shoppingList = [];
-          saveStorage();
-          showToast('Lista della spesa svuotata', 'info');
-          render();
-        };
-      }
-
-      document.querySelectorAll('.toggle-shop-btn').forEach((btn) => {
-        btn.onclick = () => {
-          const id = btn.dataset.shopId;
-          state.shoppingList = state.shoppingList.map((i) => (i.id === id ? { ...i, checked: !i.checked } : i));
-          saveStorage();
-          render();
-        };
-      });
-
-      document.querySelectorAll('.del-shop-btn').forEach((btn) => {
-        btn.onclick = () => {
-          const id = btn.dataset.delShop;
-          state.shoppingList = state.shoppingList.filter((i) => i.id !== id);
-          saveStorage();
-          render();
-        };
-      });
-    }
-
-    // --- SCHERMATA 5: PIANO SETTIMANALE ---
-    function renderPlannerView(container) {
-      container.innerHTML = `
-        <div class="px-4 pt-6 space-y-5">
-          <div>
-            <h1 class="text-xl font-extrabold text-[#262322] flex items-center gap-2">
-              <i data-lucide="calendar" class="w-5 h-5 text-[#E05A2B]"></i>
-              Piano Settimanale
-            </h1>
-            <p class="text-xs text-[#7A726D] mt-1">Organizza pranzi e cene e genera la spesa in un tocco</p>
-          </div>
-
-          <button id="gen-weekly-shop-btn" class="w-full bg-[#3B6E52] text-white font-bold text-xs py-3.5 rounded-2xl shadow-md shadow-[#3B6E52]/20 flex items-center justify-center gap-2">
-            <i data-lucide="shopping-cart" class="w-4 h-4"></i>
-            <span>Genera Spesa per Tutta la Settimana</span>
-          </button>
-
-          <div class="space-y-3">
-            ${DAYS_OF_WEEK.map((day) => {
-              const slots = state.mealPlan[day] || { lunch: null, dinner: null };
-              return `
-                <div class="bg-white rounded-3xl p-4 border border-[#EDE6DC] shadow-xs space-y-3">
-                  <h3 class="font-extrabold text-sm text-[#262322]">${day}</h3>
-                  <div class="flex items-center gap-2">
-                    <span class="text-[11px] font-bold uppercase tracking-wider text-[#E05A2B] w-14 shrink-0">Pranzo</span>
-                    <select data-day="${day}" data-slot="lunch" class="meal-select flex-1 bg-[#FAF7F2] border border-[#E6DDD2] rounded-xl px-3 py-2 text-xs truncate">
-                      <option value="">— Nessun piatto —</option>
-                      ${state.recipes.map((r) => `<option value="${r.id}" ${slots.lunch === r.id ? 'selected' : ''}>${r.emoji || '🍽️'} ${escapeHtml(r.title)}</option>`).join('')}
-                    </select>
-                  </div>
-                  <div class="flex items-center gap-2">
-                    <span class="text-[11px] font-bold uppercase tracking-wider text-[#3B6E52] w-14 shrink-0">Cena</span>
-                    <select data-day="${day}" data-slot="dinner" class="meal-select flex-1 bg-[#FAF7F2] border border-[#E6DDD2] rounded-xl px-3 py-2 text-xs truncate">
-                      <option value="">— Nessun piatto —</option>
-                      ${state.recipes.map((r) => `<option value="${r.id}" ${slots.dinner === r.id ? 'selected' : ''}>${r.emoji || '🍽️'} ${escapeHtml(r.title)}</option>`).join('')}
-                    </select>
-                  </div>
-                </div>`;
-            }).join('')}
-          </div>
-        </div>
-      `;
-
-      document.querySelectorAll('.meal-select').forEach((sel) => {
-        sel.onchange = () => {
-          const { day, slot } = sel.dataset;
-          if (!state.mealPlan[day]) state.mealPlan[day] = { lunch: null, dinner: null };
-          state.mealPlan[day][slot] = sel.value || null;
-          saveStorage();
-          showToast('Pasto aggiornato!');
-        };
-      });
-
-      document.getElementById('gen-weekly-shop-btn').onclick = () => {
-        const allIngs = [];
-        DAYS_OF_WEEK.forEach((day) => {
-          const slots = state.mealPlan[day];
-          if (!slots) return;
-          ['lunch', 'dinner'].forEach((s) => {
-            const rec = state.recipes.find((r) => r.id === slots[s]);
-            if (rec && rec.ingredients) allIngs.push(...rec.ingredients);
-          });
-        });
-
-        if (allIngs.length === 0) {
-          showToast('Assegna prima almeno una ricetta al piano settimanale!', 'error');
-          return;
-        }
-        addIngredientsToShopping(allIngs, 1);
-        state.activeTab = 'shopping';
-        render();
-      };
     }
 
     // =========================================================================
