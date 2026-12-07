@@ -890,12 +890,19 @@
     }
 
     async function extractRecipeWithGemini(userInput, mode = 'extract', extraNotes = '') {
-      const apiKey = (state.geminiApiKey || '').trim();
+      const apiKey = (state.geminiApiKey || '').replace(/[\s"'`]+/g, '').trim();
       const isUrlMode = mode === 'url';
       const candidateModels = ['gemini-2.5-flash', 'gemini-2.5-flash-lite', 'gemini-3-flash-preview'];
 
       const detectedPlatform = isUrlMode ? detectSocialPlatform(userInput) : null;
       const platformName = detectedPlatform?.id || 'Web';
+
+      if (apiKey.startsWith('AQ.')) {
+        state.showApiKeyBox = true;
+        throw new Error(
+          'Errore 401: la chiave che inizia con "AQ." è una chiave Vertex AI non compatibile. Genera una chiave standard (che inizia con "AIzaSy...") su aistudio.google.com/apikey!'
+        );
+      }
 
       let fetchedPageContent = '';
       if (isUrlMode) {
@@ -1022,7 +1029,7 @@ Se trovi la ricetta reale, traducila INTEGRALMENTE in italiano, importa SOLO ing
       }
 
       if (!res || !res.ok) {
-        if (lastStatus === 429 || lastStatus === 403 || lastStatus === 400) {
+        if (lastStatus === 429 || lastStatus === 403 || lastStatus === 401 || lastStatus === 400) {
           const textSource = isUrlMode ? `${extraNotes}\n${fetchedPageContent}` : mode === 'extract' ? userInput : '';
           const localParsed = parseRecipeLocallyFromText(textSource, isUrlMode ? userInput : '', platformName);
           if (localParsed) {
@@ -1038,6 +1045,13 @@ Se trovi la ricetta reale, traducila INTEGRALMENTE in italiano, importa SOLO ing
             );
           }
           state.showApiKeyBox = true;
+          if (lastStatus === 401) {
+            throw new Error(
+              apiKey
+                ? 'Errore 401 (Chiave API non autorizzata): assicurati di usare una chiave "AIzaSy..." generata su aistudio.google.com/apikey (non una chiave "AQ." di Vertex AI).'
+                : 'Errore 401: manca la Chiave API Gemini! Incolla una chiave "AIzaSy..." nel riquadro giallo qui sopra.'
+            );
+          }
           throw new Error(
             apiKey
               ? `Errore ${lastStatus}: ${lastErrorDetail || 'chiave API non valida o con restrizioni.'}`
@@ -1921,10 +1935,14 @@ Se trovi la ricetta reale, traducila INTEGRALMENTE in italiano, importa SOLO ing
       const saveKeyBtn = document.getElementById('save-api-key-btn');
       if (saveKeyBtn) {
         saveKeyBtn.onclick = () => {
-          const val = (document.getElementById('gemini-api-key-input')?.value || '').trim();
+          const val = (document.getElementById('gemini-api-key-input')?.value || '').replace(/[\s"'`]+/g, '').trim();
           state.geminiApiKey = val;
           saveStorage(false);
-          showToast(val ? 'Chiave API Gemini salvata sul dispositivo!' : 'Chiave API rimossa.', val ? 'success' : 'info');
+          if (val.startsWith('AQ.')) {
+            showToast('Attenzione: le chiavi "AQ." sono Vertex AI e danno errore 401. Usa una chiave "AIzaSy..." da Google AI Studio!', 'error');
+          } else {
+            showToast(val ? 'Chiave API Gemini salvata sul dispositivo!' : 'Chiave API rimossa.', val ? 'success' : 'info');
+          }
           render();
         };
       }
