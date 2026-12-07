@@ -742,6 +742,53 @@
         .trim();
     }
 
+    async function callGeminiApiWithKey(modelName, apiKey, payload) {
+      const isAQKey = apiKey.startsWith('AQ.');
+      const baseUrl = `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent`;
+
+      // Per le chiavi AQ. Google richiede l'header x-goog-api-key; per le AIzaSy... supporta sia header che query param
+      const attempts = isAQKey
+        ? [
+            {
+              url: baseUrl,
+              headers: {
+                'Content-Type': 'application/json',
+                'x-goog-api-key': apiKey
+              }
+            },
+            {
+              url: `${baseUrl}?key=${encodeURIComponent(apiKey)}`,
+              headers: {
+                'Content-Type': 'application/json',
+                'x-goog-api-key': apiKey
+              }
+            }
+          ]
+        : [
+            {
+              url: `${baseUrl}?key=${encodeURIComponent(apiKey)}`,
+              headers: {
+                'Content-Type': 'application/json',
+                'x-goog-api-key': apiKey
+              }
+            }
+          ];
+
+      let lastRes = null;
+      for (const reqCfg of attempts) {
+        const res = await fetch(reqCfg.url, {
+          method: 'POST',
+          headers: reqCfg.headers,
+          body: JSON.stringify(payload)
+        });
+        lastRes = res;
+        if (res.ok || (res.status !== 401 && res.status !== 403)) {
+          return res;
+        }
+      }
+      return lastRes;
+    }
+
     async function fetchPublicPageContext(url) {
       const cleanUrl = url.trim();
       const snippets = [];
@@ -840,10 +887,6 @@
       const detectedPlatform = isUrlMode ? detectSocialPlatform(userInput) : null;
       const platformName = detectedPlatform?.id || 'Web';
 
-      if (apiKey.startsWith('AQ.')) {
-        throw new Error('Chiave "AQ." non compatibile (Vertex AI). Usa una chiave "AIzaSy..." da Google AI Studio!');
-      }
-
       let fetchedContext = '';
       if (isUrlMode) {
         fetchedContext = await fetchPublicPageContext(userInput);
@@ -903,7 +946,6 @@ Estrai la ricetta completa, traduci TUTTO in italiano, converti le dosi in unitÃ
       let lastError = null;
 
       for (const modelName of modelsToTry) {
-        const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${encodeURIComponent(apiKey)}`;
         const payload = {
           contents: [{ parts: [{ text: promptText }] }],
           systemInstruction: { parts: [{ text: systemPrompt }] },
@@ -913,16 +955,12 @@ Estrai la ricetta completa, traduci TUTTO in italiano, converti le dosi in unitÃ
         };
 
         try {
-          const response = await fetch(apiUrl, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(payload)
-          });
+          const response = await callGeminiApiWithKey(modelName, apiKey, payload);
 
           if (!response.ok) {
             const errBody = await response.text().catch(() => '');
             if (response.status === 401 || response.status === 403) {
-              throw new Error(`Chiave API non autorizzata (${response.status}). Verifica di aver incollato una chiave AIzaSy... di Google AI Studio.`);
+              throw new Error(`Chiave API non autorizzata (${response.status}): verifica che il service account abbia il ruolo "Vertex AI User" o "AI Platform User", oppure genera una chiave da aistudio.google.com/apikey.`);
             }
             if (response.status === 429) {
               lastError = new Error('Limite richieste API raggiunto (429). Riprova tra un minuto.');
@@ -981,24 +1019,19 @@ Estrai la ricetta completa, traduci TUTTO in italiano, converti le dosi in unitÃ
 
     async function translateAndConvertExistingRecipe(recipe) {
       const apiKey = (state.geminiApiKey || '').replace(/[\s"'`]+/g, '').trim();
-      if (!apiKey || apiKey.startsWith('AQ.')) {
+      if (!apiKey) {
         return normalizeRecipeToItalianMetric(recipe);
       }
 
-      const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`;
       const promptText = `Traduci INTEGRALMENTE in italiano corretto e converti nel sistema metrico italiano (g, ml, Â°C) questa ricetta. Restituisci SOLO JSON valido con title, ingredients (quantity, unit, name, aisle) e steps:\n${JSON.stringify({
         title: recipe.title,
         ingredients: recipe.ingredients,
         steps: recipe.steps
       })}`;
 
-      const response = await fetch(apiUrl, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          contents: [{ parts: [{ text: promptText }] }],
-          generationConfig: { responseMimeType: 'application/json' }
-        })
+      const response = await callGeminiApiWithKey('gemini-2.5-flash', apiKey, {
+        contents: [{ parts: [{ text: promptText }] }],
+        generationConfig: { responseMimeType: 'application/json' }
       });
 
       if (!response.ok) {
@@ -1735,11 +1768,7 @@ Estrai la ricetta completa, traduci TUTTO in italiano, converti le dosi in unitÃ
           const val = (document.getElementById('gemini-api-key-input')?.value || '').replace(/[\s"'`]+/g, '').trim();
           state.geminiApiKey = val;
           saveStorage(false);
-          if (val.startsWith('AQ.')) {
-            showToast('Attenzione: le chiavi "AQ." sono Vertex AI e danno errore 401. Usa una chiave "AIzaSy..." da Google AI Studio!', 'error');
-          } else {
-            showToast(val ? 'Chiave API Gemini salvata sul dispositivo!' : 'Chiave API rimossa.', val ? 'success' : 'info');
-          }
+          showToast(val ? 'Chiave API Gemini salvata sul dispositivo!' : 'Chiave API rimossa.', val ? 'success' : 'info');
           render();
         };
       }
