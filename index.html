@@ -34,13 +34,10 @@
   <!-- Lucide Icons -->
   <script src="https://unpkg.com/lucide@latest"></script>
 
-  <!-- html2pdf.js per generazione e download diretto di file .pdf su Android e Desktop -->
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
-  <!-- jsPDF nativo come motore primario testuale/vettoriale per garantire PDF mai vuoti -->
+  <!-- jsPDF nativo per esportazione PDF pulita -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 
   <style>
-    /* Ottimizzazioni mobile Android PWA */
     * {
       -webkit-tap-highlight-color: transparent;
     }
@@ -60,13 +57,12 @@
       padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
     }
 
-    /* Stili dedicati per Stampa / Esportazione PDF */
     @media print {
       body {
         background: #ffffff !important;
         color: #000000 !important;
       }
-      #app, #install-banner, #toast-container, #cooking-modal, #pinterest-modal, #bottom-nav {
+      #app, #install-banner, #toast-container, #cooking-modal, #bottom-nav {
         display: none !important;
       }
       #print-sheet {
@@ -86,14 +82,11 @@
   <!-- Contenitore App Mobile-First -->
   <div id="app" class="min-h-screen bg-[#FAF7F2] max-w-md mx-auto shadow-2xl border-x border-[#EDE6DC] flex flex-col relative">
     
-    <!-- Banner Installazione Android PWA (visibile se installabile o su Android) -->
+    <!-- Banner Installazione Android PWA -->
     <div id="install-banner" class="hidden bg-gradient-to-r from-[#262322] to-[#3A3533] text-white px-4 py-2.5 flex items-center justify-between gap-2 text-xs z-40">
-      <div class="flex items-center gap-2.5 min-w-0">
-        <span class="w-8 h-8 rounded-xl bg-[#E05A2B] flex items-center justify-center text-base shrink-0 shadow-xs">🍳</span>
-        <div class="truncate">
-          <p class="font-bold truncate">Installa su Android</p>
-          <p class="text-[10px] text-white/75 truncate">Aggiungi alla schermata Home come App</p>
-        </div>
+      <div class="min-w-0">
+        <p class="font-bold truncate">Installa su Android</p>
+        <p class="text-[10px] text-white/75 truncate">Aggiungi alla schermata Home come App</p>
       </div>
       <div class="flex items-center gap-1.5 shrink-0">
         <button id="btn-install-pwa" class="bg-[#E05A2B] hover:bg-[#C94B1F] text-white font-bold px-3 py-1.5 rounded-xl text-[11px] transition active:scale-95">
@@ -114,21 +107,12 @@
     </div>
 
     <!-- Modalità Cottura a Schermo Intero -->
-    <div id="cooking-modal" class="hidden fixed inset-0 z-50 bg-[#1D1B1A] text-[#FAF7F2] flex flex-col max-w-md mx-auto">
-      <!-- Contenuto dinamico cottura -->
-    </div>
-
-    <!-- Modal Scheda Pinterest -->
-    <div id="pinterest-modal" class="hidden fixed inset-0 z-50 bg-black/65 backdrop-blur-xs flex items-center justify-center p-4 max-w-md mx-auto">
-      <!-- Contenuto dinamico Pinterest -->
-    </div>
+    <div id="cooking-modal" class="hidden fixed inset-0 z-50 bg-[#1D1B1A] text-[#FAF7F2] flex flex-col max-w-md mx-auto"></div>
 
     <!-- Area Principale Scorrevole -->
-    <main id="main-content" class="flex-1 pb-24 overflow-y-auto">
-      <!-- Le schermate vengono renderizzate qui -->
-    </main>
+    <main id="main-content" class="flex-1 pb-24 overflow-y-auto"></main>
 
-    <!-- Barra di Navigazione Inferiore Fissa (Android Navigation Bar) -->
+    <!-- Barra di Navigazione Inferiore Fissa -->
     <nav id="bottom-nav" class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-md bg-white/95 backdrop-blur-md border-t border-[#EDE6DC] px-6 pt-2 safe-bottom flex items-center justify-around z-30 shadow-[0_-4px_20px_rgba(0,0,0,0.04)]">
       <button data-tab="recipes" class="nav-btn relative flex flex-col items-center justify-center py-1.5 px-6 rounded-2xl transition-all min-w-[110px] text-[#E05A2B] font-semibold">
         <i data-lucide="book-open" class="w-5 h-5"></i>
@@ -147,13 +131,13 @@
     // 1. CONFIGURAZIONE PWA ANDROID (Manifest Dinamico + Install Prompt)
     // =========================================================================
     (function setupAndroidPWA() {
-      const iconSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="112" fill="#E05A2B"/><text x="50%" y="56%" font-size="270" text-anchor="middle" dominant-baseline="middle">🍳</text></svg>`;
+      const iconSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="112" fill="#E05A2B"/><text x="50%" y="56%" font-family="sans-serif" font-weight="bold" font-size="240" fill="#ffffff" text-anchor="middle" dominant-baseline="middle">G</text></svg>`;
       const iconUrl = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(iconSvg);
 
       const manifest = {
         name: 'Golosona - Ricettario IA',
         short_name: 'Golosona',
-        description: 'Salva ricette da TikTok, Instagram, YouTube e blog con traduzione e conversione metrica',
+        description: 'Salva ricette tradotte in italiano con soli ingredienti e istruzioni',
         start_url: './',
         display: 'standalone',
         orientation: 'portrait',
@@ -200,7 +184,7 @@
             deferredPrompt = null;
             banner.classList.add('hidden');
           } else {
-            showToast('Tocca i 3 puntini ⋮ in alto su Chrome e seleziona "Installa app" o "Aggiungi a schermata Home"', 'info');
+            showToast('Tocca i 3 puntini in alto su Chrome e seleziona "Installa app"', 'info');
           }
         });
       }
@@ -211,42 +195,23 @@
     })();
 
     // =========================================================================
-    // 2. COSTANTI E RICETTE PRECARICATE
+    // 2. COSTANTI E RICETTE PRECARICATE (SOLO INGREDIENTI E ISTRUZIONI IN ITALIANO)
     // =========================================================================
     const CATEGORIES = ['Tutte', 'Preferiti', 'Primi', 'Secondi', 'Dolci', 'Colazione', 'Veloci', 'Altro'];
-
-    const SOCIAL_PLATFORMS = [
-      { id: 'TikTok', label: 'TikTok', color: 'bg-zinc-900 text-white border-zinc-800', icon: '🎵' },
-      { id: 'Instagram', label: 'Instagram', color: 'bg-gradient-to-r from-fuchsia-600 to-amber-500 text-white border-transparent', icon: '📸' },
-      { id: 'YouTube', label: 'YouTube', color: 'bg-red-600 text-white border-red-600', icon: '▶️' },
-      { id: 'Facebook', label: 'Facebook', color: 'bg-blue-600 text-white border-blue-600', icon: '📘' },
-      { id: 'Pinterest', label: 'Pinterest', color: 'bg-rose-600 text-white border-rose-600', icon: '📌' },
-      { id: 'X / Threads', label: 'X / Threads', color: 'bg-neutral-800 text-white border-neutral-800', icon: '🧵' },
-      { id: 'Web', label: 'Blog Web', color: 'bg-[#3B6E52] text-white border-[#3B6E52]', icon: '🌐' }
-    ];
-
-    const SOURCE_FILTERS = ['Tutte', 'TikTok', 'Instagram', 'YouTube', 'Web'];
 
     const INITIAL_RECIPES = [
       {
         id: 'rec-carbonara-1',
         title: 'Spaghetti alla Carbonara Autentica',
         category: 'Primi',
-        emoji: '🍝',
-        prepTime: 10,
-        cookTime: 15,
         servings: 4,
         isFavorite: true,
-        sourcePlatform: 'TikTok',
-        sourceAuthor: '@chef.romano',
-        sourceUrl: 'https://www.tiktok.com',
-        nutrition: { calories: 640, protein: 28, carbs: 72, fat: 26 },
         ingredients: [
-          { quantity: 380, unit: 'g', name: 'Spaghetti di Gragnano', aisle: 'Dispensa' },
-          { quantity: 150, unit: 'g', name: 'Guanciale stagionato', aisle: 'Carne e Pesce' },
-          { quantity: 4, unit: 'pz', name: "Tuorli d'uovo freschi", aisle: 'Latticini e Uova' },
-          { quantity: 100, unit: 'g', name: 'Pecorino Romano DOP grattugiato', aisle: 'Latticini e Uova' },
-          { quantity: 1, unit: 'q.b.', name: 'Pepe nero in grani', aisle: 'Dispensa' }
+          { quantity: 380, unit: 'g', name: 'Spaghetti di Gragnano' },
+          { quantity: 150, unit: 'g', name: 'Guanciale stagionato' },
+          { quantity: 4, unit: 'pz', name: "Tuorli d'uovo freschi" },
+          { quantity: 100, unit: 'g', name: 'Pecorino Romano DOP grattugiato' },
+          { quantity: 1, unit: 'q.b.', name: 'Pepe nero in grani' }
         ],
         steps: [
           'Porta a ebollizione una pentola con abbondante acqua leggermente salata per la pasta.',
@@ -261,22 +226,15 @@
         id: 'rec-tiramisu-2',
         title: 'Tiramisù Classico Cremoso',
         category: 'Dolci',
-        emoji: '🍰',
-        prepTime: 25,
-        cookTime: 0,
         servings: 6,
         isFavorite: true,
-        sourcePlatform: 'Instagram',
-        sourceAuthor: '@dolci.italiani',
-        sourceUrl: 'https://www.instagram.com',
-        nutrition: { calories: 430, protein: 9, carbs: 42, fat: 25 },
         ingredients: [
-          { quantity: 500, unit: 'g', name: 'Mascarpone fresco', aisle: 'Latticini e Uova' },
-          { quantity: 4, unit: 'pz', name: 'Uova freschissime', aisle: 'Latticini e Uova' },
-          { quantity: 100, unit: 'g', name: 'Zucchero semolato', aisle: 'Dispensa' },
-          { quantity: 300, unit: 'g', name: 'Savoiardi', aisle: 'Dispensa' },
-          { quantity: 300, unit: 'ml', name: 'Caffè espresso freddo', aisle: 'Dispensa' },
-          { quantity: 30, unit: 'g', name: 'Cacao amaro in polvere', aisle: 'Dispensa' }
+          { quantity: 500, unit: 'g', name: 'Mascarpone fresco' },
+          { quantity: 4, unit: 'pz', name: 'Uova freschissime' },
+          { quantity: 100, unit: 'g', name: 'Zucchero semolato' },
+          { quantity: 300, unit: 'g', name: 'Savoiardi' },
+          { quantity: 300, unit: 'ml', name: 'Caffè espresso freddo' },
+          { quantity: 30, unit: 'g', name: 'Cacao amaro in polvere' }
         ],
         steps: [
           'Prepara il caffè espresso con la moka e lascialo raffreddare completamente in una ciotola bassa.',
@@ -290,24 +248,17 @@
       },
       {
         id: 'rec-salmone-3',
-        title: 'Bowl Salmone, Avocado e Riso Basmati',
+        title: 'Ciotola di Salmone, Avocado e Riso Basmati',
         category: 'Secondi',
-        emoji: '🥗',
-        prepTime: 15,
-        cookTime: 12,
         servings: 2,
         isFavorite: false,
-        sourcePlatform: 'YouTube',
-        sourceAuthor: 'Cucina Fit Italia',
-        sourceUrl: 'https://www.youtube.com',
-        nutrition: { calories: 560, protein: 32, carbs: 58, fat: 22 },
         ingredients: [
-          { quantity: 180, unit: 'g', name: 'Riso Basmati', aisle: 'Dispensa' },
-          { quantity: 250, unit: 'g', name: 'Filetto di salmone fresco', aisle: 'Carne e Pesce' },
-          { quantity: 1, unit: 'pz', name: 'Avocado maturo', aisle: 'Ortofrutta' },
-          { quantity: 100, unit: 'g', name: 'Edamame sgusciati', aisle: 'Ortofrutta' },
-          { quantity: 2, unit: 'cucchiai', name: 'Salsa di soia', aisle: 'Dispensa' },
-          { quantity: 1, unit: 'cucchiaio', name: 'Semi di sesamo', aisle: 'Dispensa' }
+          { quantity: 180, unit: 'g', name: 'Riso Basmati' },
+          { quantity: 250, unit: 'g', name: 'Filetto di salmone fresco' },
+          { quantity: 1, unit: 'pz', name: 'Avocado maturo' },
+          { quantity: 100, unit: 'g', name: 'Edamame sgusciati' },
+          { quantity: 2, unit: 'cucchiai', name: 'Salsa di soia' },
+          { quantity: 1, unit: 'cucchiaio', name: 'Semi di sesamo' }
         ],
         steps: [
           'Sciacqua il riso Basmati sotto acqua corrente e cuocilo per assorbimento per 10-12 minuti.',
@@ -321,7 +272,7 @@
     ];
 
     // =========================================================================
-    // 3. STATO GLOBALE E PERSISTENZA MULTI-LIVELLO (Cache PWA + IndexedDB + localStorage)
+    // 3. STATO GLOBALE E PERSISTENZA MULTI-LIVELLO
     // =========================================================================
     const DB_NAME = 'GolosonaDB_v1';
     const STORE_NAME = 'app_state';
@@ -329,14 +280,13 @@
     const CACHE_KEY_URL = '/golosona-state.json';
     let idbInstance = null;
 
-    // Richiede ad Android / Chrome di non cancellare mai i dati al riavvio
     (async function requestPersistentStorage() {
       try {
         if (navigator.storage && navigator.storage.persist) {
           await navigator.storage.persist();
         }
       } catch {
-        // Ignora se non supportato
+        // Ignora
       }
     })();
 
@@ -350,7 +300,7 @@
           await cache.put(CACHE_KEY_URL, response);
         }
       } catch {
-        // Ignora errori Cache Storage
+        // Ignora
       }
     }
 
@@ -418,7 +368,7 @@
         const tx = idbInstance.transaction(STORE_NAME, 'readwrite');
         tx.objectStore(STORE_NAME).put(value, key);
       } catch {
-        // Ignora errori IDB
+        // Ignora
       }
     }
 
@@ -441,7 +391,7 @@
           if (parsed !== null && parsed !== undefined) return parsed;
         }
       } catch {
-        // Fallback se localStorage è bloccato dalla sandbox
+        // Ignora
       }
       const winBackup = readWindowNameBackup();
       if (winBackup && winBackup[key] !== undefined) {
@@ -458,7 +408,6 @@
       selectedRecipeId: null,
       searchQuery: '',
       selectedCategory: 'Tutte',
-      selectedSource: 'Tutte',
       importMode: 'ai_url',
       importCategory: 'Auto',
       socialUrl: '',
@@ -469,7 +418,6 @@
       checkedIngredients: {},
       editingIngIdx: null,
       confirmDelete: false,
-      storageReady: true,
       lastSavedAt: loadStorage('golosona_last_saved_v1', null)
     };
 
@@ -483,23 +431,18 @@
         golosona_last_saved_v1: nowIso
       };
 
-      // 1. Salvataggio su localStorage (chiavi nuove + retrocompatibilità)
       try {
         localStorage.setItem('golosona_recipes_v1', JSON.stringify(state.recipes));
         localStorage.setItem('golosona_gemini_api_key_v1', JSON.stringify(state.geminiApiKey));
         localStorage.setItem('golosona_last_saved_v1', JSON.stringify(nowIso));
         localStorage.setItem('ricettario_ia_pwa_recipes_v1', JSON.stringify(state.recipes));
       } catch {
-        // Ignora se bloccato dall'iframe/sandbox
+        // Ignora
       }
 
-      // 2. Salvataggio su IndexedDB persistente
       writeToIDB('golosona_snapshot_v1', snapshot);
-
-      // 3. Salvataggio su Cache Storage PWA (sopravvive ai riavvii su Android)
       writeToCacheStorage(snapshot);
 
-      // 4. Fallback persistente su window.name (sopravvive ai reload in iframe sandboxati)
       try {
         window.name = 'GOLOSONA_STATE:' + JSON.stringify(snapshot);
       } catch {
@@ -511,7 +454,6 @@
       }
     }
 
-    // Ripristino asincrono da IndexedDB e Cache Storage PWA al riavvio dell'app
     (async function hydratePersistentData() {
       await openAppDB();
       let savedSnap = await readFromIDB('golosona_snapshot_v1');
@@ -536,7 +478,6 @@
           render();
         }
       } else {
-        // Salva lo stato iniziale in IndexedDB e Cache Storage
         saveStorage(false);
       }
     })();
@@ -569,19 +510,6 @@
         .replace(/</g, '&lt;')
         .replace(/>/g, '&gt;')
         .replace(/"/g, '&quot;');
-    }
-
-    function detectSocialPlatform(url) {
-      if (!url || !url.trim()) return null;
-      const lower = url.trim().toLowerCase();
-      if (lower.includes('tiktok.com') || lower.includes('vm.tiktok')) return SOCIAL_PLATFORMS.find((p) => p.id === 'TikTok');
-      if (lower.includes('instagram.com') || lower.includes('instagr.am')) return SOCIAL_PLATFORMS.find((p) => p.id === 'Instagram');
-      if (lower.includes('youtube.com') || lower.includes('youtu.be')) return SOCIAL_PLATFORMS.find((p) => p.id === 'YouTube');
-      if (lower.includes('facebook.com') || lower.includes('fb.watch') || lower.includes('fb.com')) return SOCIAL_PLATFORMS.find((p) => p.id === 'Facebook');
-      if (lower.includes('pinterest.') || lower.includes('pin.it')) return SOCIAL_PLATFORMS.find((p) => p.id === 'Pinterest');
-      if (lower.includes('x.com') || lower.includes('twitter.com') || lower.includes('threads.net')) return SOCIAL_PLATFORMS.find((p) => p.id === 'X / Threads');
-      if (lower.startsWith('http://') || lower.startsWith('https://') || lower.includes('.')) return SOCIAL_PLATFORMS.find((p) => p.id === 'Web');
-      return null;
     }
 
     function convertUnitToItalianMetric(quantity, unit, ingredientName = '') {
@@ -679,26 +607,41 @@
       return out;
     }
 
+    function stripImagesAndLinks(text) {
+      if (!text) return '';
+      return String(text)
+        .replace(/!\[[^\]]*\]\([^)]*\)/g, '')
+        .replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')
+        .replace(/https?:\/\/\S+/g, '')
+        .replace(/<[^>]+>/g, '')
+        .replace(/\s{2,}/g, ' ')
+        .trim();
+    }
+
     function normalizeRecipeToItalianMetric(recipe) {
       const normalizedIngredients = (recipe.ingredients || []).map((ing) => {
-        const converted = convertUnitToItalianMetric(ing.quantity, ing.unit, ing.name);
+        const cleanName = stripImagesAndLinks(ing.name || '');
+        const converted = convertUnitToItalianMetric(ing.quantity, ing.unit, cleanName);
         return {
-          ...ing,
           quantity: converted.quantity,
           unit: converted.unit,
-          name: convertTextTemperaturesAndMeasuresToMetric(ing.name || '')
+          name: convertTextTemperaturesAndMeasuresToMetric(cleanName)
         };
       });
 
-      const normalizedSteps = (recipe.steps || []).map((step) =>
-        convertTextTemperaturesAndMeasuresToMetric(step)
-      );
+      const normalizedSteps = (recipe.steps || [])
+        .map((step) => convertTextTemperaturesAndMeasuresToMetric(stripImagesAndLinks(step)))
+        .filter(Boolean);
 
       return {
-        ...recipe,
-        title: convertTextTemperaturesAndMeasuresToMetric(recipe.title || 'Ricetta'),
+        id: recipe.id || `rec-${Date.now()}`,
+        title: convertTextTemperaturesAndMeasuresToMetric(stripImagesAndLinks(recipe.title || 'Ricetta')),
+        category: recipe.category || 'Altro',
+        servings: Math.max(1, Number(recipe.servings) || 2),
         ingredients: normalizedIngredients,
-        steps: normalizedSteps
+        steps: normalizedSteps,
+        isFavorite: Boolean(recipe.isFavorite),
+        createdAt: recipe.createdAt || Date.now()
       };
     }
 
@@ -746,7 +689,6 @@
       const isAQKey = apiKey.startsWith('AQ.');
       const baseUrl = `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent`;
 
-      // Per le chiavi AQ. Google richiede l'header x-goog-api-key; per le AIzaSy... supporta sia header che query param
       const attempts = isAQKey
         ? [
             {
@@ -793,7 +735,6 @@
       const cleanUrl = url.trim();
       const snippets = [];
 
-      // 1. Prova endpoint oEmbed pubblici (YouTube, TikTok) per ottenere titolo e autore reali
       try {
         let oembedUrl = null;
         if (/youtube\.com|youtu\.be/i.test(cleanUrl)) {
@@ -806,14 +747,12 @@
           if (res.ok) {
             const data = await res.json();
             if (data.title) snippets.push(`Titolo/Descrizione: ${data.title}`);
-            if (data.author_name) snippets.push(`Autore: ${data.author_name}`);
           }
         }
       } catch {
-        // Ignora errori CORS oEmbed
+        // Ignora
       }
 
-      // 2. Prova proxy di lettura testuale Jina Reader (estrae solo testo pulito di pagine web/blog/social)
       try {
         const readerRes = await fetch(`https://r.jina.ai/${cleanUrl}`, {
           headers: { Accept: 'text/plain' }
@@ -825,13 +764,13 @@
           }
         }
       } catch {
-        // Ignora se non raggiungibile
+        // Ignora
       }
 
       return snippets.join('\n\n').trim();
     }
 
-    function parseRecipeLocallyFallback(rawText, platformName = null, sourceUrl = null) {
+    function parseRecipeLocallyFallback(rawText) {
       const cleaned = cleanExtractedWebContent(rawText);
       const lines = cleaned
         .split(/\r?\n/)
@@ -848,8 +787,7 @@
           ingredients.push({
             quantity: parseFloat(m[1].replace(',', '.')),
             unit: m[2] || 'pz',
-            name: m[3].trim(),
-            aisle: 'Dispensa'
+            name: m[3].trim()
           });
         } else if (line.length >= 18) {
           steps.push(line);
@@ -857,7 +795,7 @@
       });
 
       if (ingredients.length === 0) {
-        ingredients.push({ quantity: 1, unit: 'q.b.', name: 'Ingredienti da completare', aisle: 'Dispensa' });
+        ingredients.push({ quantity: 1, unit: 'q.b.', name: 'Ingredienti da completare' });
       }
       if (steps.length === 0) {
         steps.push(cleaned || 'Segui la preparazione della ricetta salvata.');
@@ -867,13 +805,7 @@
         id: `rec-${Date.now()}`,
         title,
         category: 'Altro',
-        emoji: '🍽️',
-        prepTime: 15,
-        cookTime: 15,
         servings: 2,
-        sourcePlatform: platformName || undefined,
-        sourceUrl: sourceUrl || undefined,
-        nutrition: { calories: 450, protein: 18, carbs: 50, fat: 16 },
         ingredients,
         steps,
         isFavorite: false,
@@ -884,8 +816,6 @@
     async function extractRecipeWithGemini(userInput, mode = 'extract', extraNotes = '') {
       const apiKey = (state.geminiApiKey || '').replace(/[\s"'`]+/g, '').trim();
       const isUrlMode = mode === 'url';
-      const detectedPlatform = isUrlMode ? detectSocialPlatform(userInput) : null;
-      const platformName = detectedPlatform?.id || 'Web';
 
       let fetchedContext = '';
       if (isUrlMode) {
@@ -899,7 +829,7 @@
 
       if (!apiKey) {
         if (combinedFallbackText.length >= 15) {
-          return parseRecipeLocallyFallback(combinedFallbackText, isUrlMode ? platformName : null, isUrlMode ? userInput.trim() : null);
+          return parseRecipeLocallyFallback(combinedFallbackText);
         }
         throw new Error('Inserisci la tua Chiave API Gemini nel riquadro giallo qui sopra (oppure incolla il testo della ricetta nelle Note extra).');
       }
@@ -908,38 +838,32 @@
 Il tuo compito è estrarre, tradurre INTEGRALMENTE IN ITALIANO e convertire nel sistema metrico italiano ogni ricetta.
 
 REGOLE OBBLIGATORIE:
-1. TRADUZIONE TOTALE IN ITALIANO: Ogni singolo campo (title, ingredienti, unità di misura e tutti i passaggi in steps) DEVE essere scritto esclusivamente in italiano naturale e corretto, anche se la fonte originale è in inglese, spagnolo, francese o altra lingua.
-2. SOLO INGREDIENTI E ISTRUZIONI: Estrai esclusivamente titolo, ingredienti con dosi metriche e passaggi di preparazione. Ignora completamente immagini, banner, commenti, link, pubblicità o elementi estranei.
+1. TRADUZIONE TOTALE IN ITALIANO: Ogni singolo campo (title, ingredienti, unità di misura e tutti i passaggi in steps) DEVE essere scritto esclusivamente in italiano naturale e corretto, qualunque sia la lingua di partenza (inglese, spagnolo, francese, tedesco, ecc.). Non lasciare mai parole straniere.
+2. SOLO INGREDIENTI E ISTRUZIONI: Restituisci esclusivamente titolo, categoria, porzioni, ingredienti con dosi metriche e passaggi di preparazione. NON includere immagini, emoji, link, nomi di autori, commenti, hashtag, note promozionali o dati nutrizionali.
 3. CONVERSIONE METRICA ITALIANA: Converti sempre unità anglosassoni (oz -> g, lb -> g, cup -> g o ml, tbsp -> cucchiai, tsp -> cucchiaini, °F -> °C).
 4. Estrai quantità NUMERICHE separate per ogni ingrediente (es. quantity: 250, unit: "g", name: "Farina 00"). Se un ingrediente è "q.b.", metti quantity: 1, unit: "q.b.".
-5. Assegna la categoria principale tra: "Primi", "Secondi", "Dolci", "Colazione", "Veloci", "Altro".
-6. Scegli una singola emoji del piatto (es. 🍝, 🥗, 🍰, 🍳, 🍗, 🍕, 🍲).`;
+5. Assegna la categoria principale tra: "Primi", "Secondi", "Dolci", "Colazione", "Veloci", "Altro".`;
 
       let promptText = '';
       if (isUrlMode) {
-        promptText = `Analizza questa ricetta proveniente dal link ${platformName}: ${userInput.trim()}
+        promptText = `Analizza questa ricetta proveniente dal link: ${userInput.trim()}
 ${fetchedContext ? `\nContenuto testuale estratto dalla pagina:\n"""\n${fetchedContext}\n"""` : ''}
 ${extraNotes?.trim() ? `\nNote o didascalia extra fornite dall'utente:\n"""\n${extraNotes.trim()}\n"""` : ''}
 
-Estrai la ricetta completa, traduci TUTTO in italiano, converti le dosi in unità metriche italiane (g, ml, °C) e restituisci ESCLUSIVAMENTE un oggetto JSON valido con questa struttura:
+Estrai SOLO gli ingredienti e le istruzioni della ricetta, traduci TUTTO in italiano, converti le dosi in unità metriche italiane (g, ml, °C) e restituisci ESCLUSIVAMENTE un oggetto JSON valido con questa struttura (senza altri campi):
 {
   "title": "Titolo della ricetta tradotto in italiano",
   "category": "Primi | Secondi | Dolci | Colazione | Veloci | Altro",
-  "emoji": "🍝",
-  "prepTime": 15,
-  "cookTime": 20,
   "servings": 4,
-  "sourceAuthor": "@autore_o_sito",
-  "nutrition": { "calories": 500, "protein": 20, "carbs": 60, "fat": 18 },
   "ingredients": [
-    { "quantity": 200, "unit": "g", "name": "Nome ingrediente in italiano", "aisle": "Dispensa" }
+    { "quantity": 200, "unit": "g", "name": "Nome ingrediente in italiano" }
   ],
   "steps": ["Passaggio 1 in italiano...", "Passaggio 2 in italiano..."]
 }`;
       } else if (mode === 'generate') {
-        promptText = `Inventa una ricetta deliziosa e realizzabile in italiano partendo da questa richiesta: "${userInput}". Restituisci ESCLUSIVAMENTE un oggetto JSON valido con i campi title, category, emoji, prepTime, cookTime, servings, nutrition, ingredients, steps.`;
+        promptText = `Inventa una ricetta deliziosa e realizzabile in italiano partendo da questa richiesta: "${userInput}". Restituisci ESCLUSIVAMENTE un oggetto JSON valido con i soli campi title, category, servings, ingredients, steps.`;
       } else {
-        promptText = `Estrai, pulisci, traduci INTEGRALMENTE IN ITALIANO e struttura la seguente ricetta (solo ingredienti e istruzioni): \n\n"${cleanExtractedWebContent(userInput)}"\n\nRestituisci ESCLUSIVAMENTE un oggetto JSON valido con i campi title, category, emoji, prepTime, cookTime, servings, sourceAuthor, nutrition, ingredients, steps.`;
+        promptText = `Estrai, pulisci, traduci INTEGRALMENTE IN ITALIANO e struttura la seguente ricetta (solo ingredienti e istruzioni): \n\n"${cleanExtractedWebContent(userInput)}"\n\nRestituisci ESCLUSIVAMENTE un oggetto JSON valido con i soli campi title, category, servings, ingredients, steps.`;
       }
 
       const modelsToTry = ['gemini-2.5-flash', 'gemini-2.0-flash'];
@@ -960,7 +884,7 @@ Estrai la ricetta completa, traduci TUTTO in italiano, converti le dosi in unit�
           if (!response.ok) {
             const errBody = await response.text().catch(() => '');
             if (response.status === 401 || response.status === 403) {
-              throw new Error(`Chiave API non autorizzata (${response.status}): verifica che il service account abbia il ruolo "Vertex AI User" o "AI Platform User", oppure genera una chiave da aistudio.google.com/apikey.`);
+              throw new Error(`Chiave API non autorizzata (${response.status}): verifica le autorizzazioni della chiave o generane una su aistudio.google.com/apikey.`);
             }
             if (response.status === 429) {
               lastError = new Error('Limite richieste API raggiunto (429). Riprova tra un minuto.');
@@ -981,23 +905,16 @@ Estrai la ricetta completa, traduci TUTTO in italiano, converti le dosi in unit�
             id: `rec-${Date.now()}`,
             title: parsed.title || 'Ricetta Importata',
             category: normalizedCategory,
-            emoji: parsed.emoji || '🍽️',
-            prepTime: Number(parsed.prepTime) || 15,
-            cookTime: Number(parsed.cookTime) || 15,
             servings: Math.max(1, Number(parsed.servings) || 2),
-            sourcePlatform: isUrlMode ? platformName : parsed.sourcePlatform || undefined,
-            sourceAuthor: parsed.sourceAuthor || undefined,
-            sourceUrl: isUrlMode ? userInput.trim() : undefined,
-            nutrition: parsed.nutrition || { calories: 450, protein: 18, carbs: 50, fat: 16 },
             ingredients: Array.isArray(parsed.ingredients) ? parsed.ingredients : [],
             steps: Array.isArray(parsed.steps) ? parsed.steps : [],
             isFavorite: false,
             createdAt: Date.now()
           });
 
-          // Controllo automatico: se la ricetta contiene ancora parole inglesi comuni, forza la traduzione in italiano
-          const sampleCheck = `${recipeObj.title} ${recipeObj.steps.join(' ')}`.toLowerCase();
-          if (/\b(preheat|tablespoon|teaspoon|whisk|bake|simmer|stir|until|minutes|bowl|flour|sugar|butter)\b/.test(sampleCheck)) {
+          // Controllo automatico: se la ricetta contiene ancora parole straniere comuni, forza la traduzione completa in italiano
+          const sampleCheck = `${recipeObj.title} ${recipeObj.ingredients.map((i) => i.name).join(' ')} ${recipeObj.steps.join(' ')}`.toLowerCase();
+          if (/\b(preheat|tablespoon|teaspoon|whisk|bake|simmer|stir|until|minutes|bowl|flour|sugar|butter|chicken|garlic|onion|salt|pepper|water|milk|eggs|cream|cheese|sauce|oven|pan|heat|cook|add|mix|serve|slice|chop|pour|boil|fry|roast|cool|chill|dough|batter)\b/.test(sampleCheck)) {
             return await translateAndConvertExistingRecipe(recipeObj);
           }
 
@@ -1011,7 +928,7 @@ Estrai la ricetta completa, traduci TUTTO in italiano, converti le dosi in unit�
       }
 
       if (combinedFallbackText.length >= 15) {
-        return parseRecipeLocallyFallback(combinedFallbackText, isUrlMode ? platformName : null, isUrlMode ? userInput.trim() : null);
+        return parseRecipeLocallyFallback(combinedFallbackText);
       }
 
       throw lastError || new Error('Impossibile estrarre la ricetta.');
@@ -1023,7 +940,7 @@ Estrai la ricetta completa, traduci TUTTO in italiano, converti le dosi in unit�
         return normalizeRecipeToItalianMetric(recipe);
       }
 
-      const promptText = `Traduci INTEGRALMENTE in italiano corretto e converti nel sistema metrico italiano (g, ml, °C) questa ricetta. Restituisci SOLO JSON valido con title, ingredients (quantity, unit, name, aisle) e steps:\n${JSON.stringify({
+      const promptText = `Traduci INTEGRALMENTE in italiano corretto e naturale e converti nel sistema metrico italiano (g, ml, °C) questa ricetta. Non lasciare alcuna parola in un'altra lingua. Restituisci SOLO JSON valido con title, ingredients (quantity, unit, name) e steps:\n${JSON.stringify({
         title: recipe.title,
         ingredients: recipe.ingredients,
         steps: recipe.steps
@@ -1051,11 +968,10 @@ Estrai la ricetta completa, traduci TUTTO in italiano, converti le dosi in unit�
     }
 
     // =========================================================================
-    // 6. ESPORTAZIONE PDF VETTORIALE (jsPDF) & CONDIVISIONE PINTEREST
+    // 6. ESPORTAZIONE PDF PULITA (SOLO TITOLO, INGREDIENTI E ISTRUZIONI)
     // =========================================================================
     function exportRecipeToPrintablePDF(recipe, targetServings) {
       const ratio = targetServings / (recipe.servings || 1);
-      const totalTime = (recipe.prepTime || 0) + (recipe.cookTime || 0);
 
       try {
         if (window.jspdf && window.jspdf.jsPDF) {
@@ -1072,33 +988,23 @@ Estrai la ricetta completa, traduci TUTTO in italiano, converti le dosi in unit�
             }
           };
 
-          // Intestazione Golosona
           doc.setFont('helvetica', 'bold');
-          doc.setFontSize(10);
-          doc.setTextColor(224, 90, 43);
-          doc.text(`GOLOSONA  •  ${String(recipe.category || 'RICETTA').toUpperCase()}`, margin, y);
-          y += 8;
-
-          // Titolo ricetta
           doc.setFontSize(18);
           doc.setTextColor(38, 35, 34);
           const titleLines = doc.splitTextToSize(String(recipe.title || 'Ricetta'), maxWidth);
           doc.text(titleLines, margin, y);
           y += titleLines.length * 7 + 3;
 
-          // Info porzioni e tempi
           doc.setFont('helvetica', 'normal');
           doc.setFontSize(10);
           doc.setTextColor(100, 95, 90);
-          const metaLine = `Porzioni: ${targetServings} persone   |   Tempo totale: ${totalTime} min${recipe.nutrition?.calories ? `   |   ${recipe.nutrition.calories} kcal/porz.` : ''}`;
-          doc.text(metaLine, margin, y);
+          doc.text(`Porzioni: ${targetServings} persone`, margin, y);
           y += 6;
 
           doc.setDrawColor(230, 221, 210);
           doc.line(margin, y, 210 - margin, y);
           y += 9;
 
-          // Sezione Ingredienti
           doc.setFont('helvetica', 'bold');
           doc.setFontSize(13);
           doc.setTextColor(224, 90, 43);
@@ -1120,11 +1026,10 @@ Estrai la ricetta completa, traduci TUTTO in italiano, converti le dosi in unit�
           y += 6;
           checkPageBreak(14);
 
-          // Sezione Preparazione
           doc.setFont('helvetica', 'bold');
           doc.setFontSize(13);
           doc.setTextColor(59, 110, 82);
-          doc.text('Preparazione', margin, y);
+          doc.text('Istruzioni', margin, y);
           y += 7;
 
           doc.setFont('helvetica', 'normal');
@@ -1153,65 +1058,17 @@ Estrai la ricetta completa, traduci TUTTO in italiano, converti le dosi in unit�
       window.print();
     }
 
-    function openPinterestModal(recipe) {
-      const modal = document.getElementById('pinterest-modal');
-      if (!modal) return;
-      const ratio = state.targetServings / (recipe.servings || 1);
-      const ingSummary = (recipe.ingredients || [])
-        .map((i) => `${formatQuantity(i.quantity, ratio)} ${i.unit} ${i.name}`.trim())
-        .join(', ');
-      const description = `${recipe.emoji || '🍽️'} ${recipe.title} (${state.targetServings} persone) — Ingredienti: ${ingSummary}`;
-      const shareUrl = recipe.sourceUrl && recipe.sourceUrl.startsWith('http') ? recipe.sourceUrl : window.location.href;
-      const pinterestUrl = `https://www.pinterest.com/pin/create/button/?url=${encodeURIComponent(shareUrl)}&description=${encodeURIComponent(description)}`;
-
-      modal.innerHTML = `
-        <div class="bg-white rounded-3xl p-5 w-full max-w-sm shadow-2xl border border-[#EDE6DC] space-y-4">
-          <div class="flex items-center justify-between">
-            <h3 class="font-extrabold text-base text-[#262322] flex items-center gap-2">
-              <span>📌</span><span>Condividi su Pinterest</span>
-            </h3>
-            <button id="close-pin-modal" class="p-1.5 rounded-full bg-[#FAF7F2] text-[#7A726D]">
-              <i data-lucide="x" class="w-4 h-4"></i>
-            </button>
-          </div>
-          <p class="text-xs text-[#665E59] leading-relaxed">
-            Salva <strong>${escapeHtml(recipe.title)}</strong> con le dosi già ricalcolate per <strong>${state.targetServings} persone</strong>.
-          </p>
-          <div class="flex gap-2">
-            <a href="${pinterestUrl}" target="_blank" rel="noopener noreferrer" class="flex-1 bg-[#E60023] hover:bg-[#AD081B] text-white font-bold text-xs py-3 rounded-2xl text-center shadow-sm">
-              Apri Pinterest ↗
-            </a>
-            <button id="copy-pin-text" class="px-3.5 py-3 rounded-2xl bg-[#FAF7F2] border border-[#E6DDD2] text-xs font-bold text-[#262322]">
-              Copia Testo
-            </button>
-          </div>
-        </div>
-      `;
-      modal.classList.remove('hidden');
-      lucide.createIcons();
-
-      document.getElementById('close-pin-modal').onclick = () => modal.classList.add('hidden');
-      document.getElementById('copy-pin-text').onclick = async () => {
-        try {
-          if (navigator.clipboard) await navigator.clipboard.writeText(description);
-          showToast('Descrizione ricetta copiata negli appunti!');
-        } catch {
-          // Ignora
-        }
-        modal.classList.add('hidden');
-      };
-    }
-
     // =========================================================================
-    // 7. AZIONI STATO (RICETTE E BACKUP FILE)
+    // 7. AZIONI STATO (BACKUP FILE & NAVIGAZIONE)
     // =========================================================================
     function exportBackupFile() {
       try {
+        const cleanRecipes = state.recipes.map((r) => normalizeRecipeToItalianMetric(r));
         const backupData = {
           app: 'Golosona',
           version: 1,
           exportedAt: new Date().toISOString(),
-          recipes: state.recipes
+          recipes: cleanRecipes
         };
         const jsonString = JSON.stringify(backupData, null, 2);
         const blob = new Blob([jsonString], { type: 'application/json;charset=utf-8' });
@@ -1228,7 +1085,7 @@ Estrai la ricetta completa, traduci TUTTO in italiano, converti le dosi in unit�
         setTimeout(() => URL.revokeObjectURL(url), 1000);
 
         showToast(`Backup "${fileName}" salvato sul dispositivo!`);
-      } catch (err) {
+      } catch {
         showToast('Errore durante la creazione del file di salvataggio.', 'error');
       }
     }
@@ -1274,7 +1131,6 @@ Estrai la ricetta completa, traduci TUTTO in italiano, converti le dosi in unit�
           });
 
           state.recipes = mergedRecipes;
-
           saveStorage();
           state.activeTab = 'recipes';
           state.selectedRecipeId = null;
@@ -1339,7 +1195,7 @@ Estrai la ricetta completa, traduci TUTTO in italiano, converti le dosi in unit�
       lucide.createIcons();
     }
 
-    // --- SCHERMATA 1: HOME RICETTARIO ---
+    // --- SCHERMATA 1: HOME RICETTARIO (SENZA IMMAGINI O ALTRI DATI EXTRA) ---
     function renderRecipesHome(container) {
       const filtered = state.recipes.filter((r) => {
         const matchCat =
@@ -1349,21 +1205,12 @@ Estrai la ricetta completa, traduci TUTTO in italiano, converti le dosi in unit�
             ? r.isFavorite
             : r.category === state.selectedCategory;
 
-        const matchSrc =
-          state.selectedSource === 'Tutte'
-            ? true
-            : state.selectedSource === 'Web'
-            ? ['Web', 'Pinterest', 'Facebook', 'X / Threads'].includes(r.sourcePlatform)
-            : r.sourcePlatform === state.selectedSource;
-
         const q = state.searchQuery.trim().toLowerCase();
-        if (!q) return matchCat && matchSrc;
+        if (!q) return matchCat;
 
         return (
           matchCat &&
-          matchSrc &&
           (r.title.toLowerCase().includes(q) ||
-            (r.sourceAuthor || '').toLowerCase().includes(q) ||
             r.ingredients.some((i) => i.name.toLowerCase().includes(q)))
         );
       });
@@ -1381,7 +1228,7 @@ Estrai la ricetta completa, traduci TUTTO in italiano, converti le dosi in unit�
                 <i data-lucide="key-round" class="w-3.5 h-3.5"></i>
                 <span>API</span>
               </button>
-              <button id="home-btn-save-now" title="Salva tutti i dati in memoria per il prossimo riavvio" class="px-3 py-2.5 rounded-full bg-[#3B6E52] hover:bg-[#2F5942] text-white text-xs font-bold flex items-center gap-1.5 active:scale-95 transition shadow-xs">
+              <button id="home-btn-save-now" title="Salva tutti i dati in memoria" class="px-3 py-2.5 rounded-full bg-[#3B6E52] hover:bg-[#2F5942] text-white text-xs font-bold flex items-center gap-1.5 active:scale-95 transition shadow-xs">
                 <i data-lucide="save" class="w-3.5 h-3.5"></i>
                 <span>Salva</span>
               </button>
@@ -1402,7 +1249,7 @@ Estrai la ricetta completa, traduci TUTTO in italiano, converti le dosi in unit�
           <!-- Ricerca -->
           <div class="relative">
             <i data-lucide="search" class="w-4 h-4 text-[#9A908A] absolute left-3.5 top-1/2 -translate-y-1/2"></i>
-            <input id="home-search-input" type="text" value="${escapeHtml(state.searchQuery)}" placeholder="Cerca piatto, creator o ingrediente..."
+            <input id="home-search-input" type="text" value="${escapeHtml(state.searchQuery)}" placeholder="Cerca ricetta o ingrediente..."
               class="w-full bg-white border border-[#E6DDD2] rounded-2xl pl-10 pr-9 py-3 text-sm text-[#262322] placeholder-[#9A908A] focus:outline-none focus:border-[#E05A2B] shadow-xs" />
             ${
               state.searchQuery
@@ -1411,75 +1258,41 @@ Estrai la ricetta completa, traduci TUTTO in italiano, converti le dosi in unit�
             }
           </div>
 
-          <!-- Filtro Fonti Social -->
-          <div class="flex items-center gap-1.5 overflow-x-auto pb-0.5 no-scrollbar">
-            ${SOURCE_FILTERS.map((src) => {
-              const active = state.selectedSource === src;
-              const pInfo = SOCIAL_PLATFORMS.find((p) => p.id === src);
-              return `<button data-src="${src}" class="src-filter-btn px-3 py-1 rounded-xl text-[11px] font-bold whitespace-nowrap transition flex items-center gap-1 ${
-                active ? 'bg-[#3B6E52] text-white shadow-xs' : 'bg-[#EDE6DC]/60 text-[#5C544F]'
-              }">${pInfo ? `<span>${pInfo.icon}</span>` : ''}<span>${src === 'Tutte' ? 'Tutte le fonti' : src}</span></button>`;
-            }).join('')}
-          </div>
-
           <!-- Filtro Categorie -->
           <div class="flex items-center gap-2 overflow-x-auto pb-1 no-scrollbar">
             ${CATEGORIES.map((cat) => {
               const active = state.selectedCategory === cat;
               return `<button data-cat="${cat}" class="cat-filter-btn px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition ${
                 active ? 'bg-[#262322] text-white shadow-xs' : 'bg-white text-[#665E59] border border-[#E6DDD2]'
-              }">${cat === 'Preferiti' ? '❤️ Preferiti' : cat}</button>`;
+              }">${cat === 'Preferiti' ? 'Preferiti' : cat}</button>`;
             }).join('')}
           </div>
 
-          <!-- Elenco Card -->
+          <!-- Elenco Card Pulite -->
           ${
             filtered.length === 0
               ? `<div class="bg-white rounded-3xl p-8 text-center border border-[#EDE6DC] shadow-xs mt-4">
-                  <div class="text-4xl mb-3">🍳</div>
                   <h3 class="font-bold text-base text-[#262322]">Nessuna ricetta trovata</h3>
-                  <p class="text-xs text-[#7A726D] mt-1">Incolla il link di un video TikTok, Instagram, YouTube o blog per importarla con l'IA!</p>
+                  <p class="text-xs text-[#7A726D] mt-1">Incolla il link o il testo di una ricetta per tradurla in italiano e salvarla!</p>
                   <button id="empty-btn-import" class="mt-4 bg-[#E05A2B] text-white text-xs font-bold px-4 py-2.5 rounded-xl inline-flex items-center gap-1.5 shadow-sm">
-                    <i data-lucide="sparkles" class="w-4 h-4"></i> Importa da Link Social
+                    <i data-lucide="sparkles" class="w-4 h-4"></i> Importa Ricetta
                   </button>
                 </div>`
-              : `<div class="space-y-3.5">
+              : `<div class="space-y-3">
                   ${filtered
                     .map((r) => {
-                      const totalTime = (r.prepTime || 0) + (r.cookTime || 0);
-                      const pBadge = SOCIAL_PLATFORMS.find((p) => p.id === r.sourcePlatform);
                       return `
-                        <div data-id="${r.id}" class="recipe-card bg-white rounded-3xl p-4 border border-[#EDE6DC] shadow-xs active:scale-[0.99] transition cursor-pointer flex items-center gap-3.5">
-                          <div class="w-16 h-16 rounded-2xl bg-gradient-to-br from-[#FFF0EB] to-[#F3F7F4] border border-[#F2E5DC] flex items-center justify-center text-3xl shrink-0 relative">
-                            ${r.emoji || '🍽️'}
-                            ${
-                              pBadge
-                                ? `<span class="absolute -bottom-1.5 -right-1.5 text-xs bg-white border border-[#EDE6DC] rounded-full w-6 h-6 flex items-center justify-center shadow-xs">${pBadge.icon}</span>`
-                                : ''
-                            }
+                        <div data-id="${r.id}" class="recipe-card bg-white rounded-3xl p-4 border border-[#EDE6DC] shadow-xs active:scale-[0.99] transition cursor-pointer">
+                          <div class="flex items-start justify-between gap-2">
+                            <span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md bg-[#3B6E52]/12 text-[#3B6E52]">${escapeHtml(r.category)}</span>
+                            <button data-fav-id="${r.id}" class="fav-btn p-1 -mr-1 -mt-1 rounded-full">
+                              <i data-lucide="heart" class="w-4 h-4 ${r.isFavorite ? 'fill-[#E05A2B] text-[#E05A2B]' : 'text-[#B5ABA4]'}"></i>
+                            </button>
                           </div>
-                          <div class="flex-1 min-w-0">
-                            <div class="flex items-start justify-between gap-2">
-                              <div class="flex items-center gap-1.5 flex-wrap">
-                                <span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md bg-[#3B6E52]/12 text-[#3B6E52]">${escapeHtml(r.category)}</span>
-                                ${
-                                  r.sourcePlatform
-                                    ? `<span class="text-[10px] font-semibold px-2 py-0.5 rounded-md bg-[#FAF7F2] border border-[#E6DDD2] text-[#665E59]">${escapeHtml(r.sourcePlatform)}</span>`
-                                    : ''
-                                }
-                              </div>
-                              <button data-fav-id="${r.id}" class="fav-btn p-1 -mr-1 -mt-1 rounded-full">
-                                <i data-lucide="heart" class="w-4 h-4 ${r.isFavorite ? 'fill-[#E05A2B] text-[#E05A2B]' : 'text-[#B5ABA4]'}"></i>
-                              </button>
-                            </div>
-                            <h2 class="font-bold text-[15px] text-[#262322] truncate mt-1">${escapeHtml(r.title)}</h2>
-                            ${r.sourceAuthor ? `<p class="text-[11px] text-[#8C827C] truncate">di ${escapeHtml(r.sourceAuthor)}</p>` : ''}
-                            <div class="flex items-center gap-3 text-[11px] text-[#7A726D] mt-1.5 font-medium">
-                              <span class="flex items-center gap-1"><i data-lucide="clock" class="w-3.5 h-3.5 text-[#E05A2B]"></i>${totalTime} min</span>
-                              <span class="flex items-center gap-1"><i data-lucide="users" class="w-3.5 h-3.5 text-[#3B6E52]"></i>${r.servings} porz.</span>
-                              ${r.nutrition?.calories ? `<span class="flex items-center gap-1"><i data-lucide="flame" class="w-3.5 h-3.5 text-amber-500"></i>${r.nutrition.calories} kcal</span>` : ''}
-                            </div>
-                          </div>
+                          <h2 class="font-bold text-[15px] text-[#262322] mt-1.5">${escapeHtml(r.title)}</h2>
+                          <p class="text-[11px] text-[#7A726D] mt-1 font-medium">
+                            ${r.servings} ${r.servings === 1 ? 'porzione' : 'porzioni'} · ${(r.ingredients || []).length} ingredienti · ${(r.steps || []).length} passaggi
+                          </p>
                         </div>`;
                     })
                     .join('')}
@@ -1537,13 +1350,6 @@ Estrai la ricetta completa, traduci TUTTO in italiano, converti le dosi in unit�
         };
       }
 
-      document.querySelectorAll('.src-filter-btn').forEach((btn) => {
-        btn.onclick = () => {
-          state.selectedSource = btn.dataset.src;
-          render();
-        };
-      });
-
       document.querySelectorAll('.cat-filter-btn').forEach((btn) => {
         btn.onclick = () => {
           state.selectedCategory = btn.dataset.cat;
@@ -1575,18 +1381,16 @@ Estrai la ricetta completa, traduci TUTTO in italiano, converti le dosi in unit�
       });
     }
 
-    // --- SCHERMATA 2: IMPORTA DA SOCIAL / TESTO / IDEA IA / MANUALE ---
+    // --- SCHERMATA 2: IMPORTA E TRADUCI IN ITALIANO ---
     function renderImportView(container) {
-      const detected = detectSocialPlatform(state.socialUrl);
-
       container.innerHTML = `
         <div class="px-4 pt-6 space-y-5">
           <div>
             <h1 class="text-xl font-extrabold text-[#262322] flex items-center gap-2">
               <i data-lucide="sparkles" class="w-5 h-5 text-[#E05A2B]"></i>
-              Importa da Social o Crea
+              Importa Ricetta
             </h1>
-            <p class="text-xs text-[#7A726D] mt-1">Incolla il link di un video TikTok, Instagram, YouTube, Pinterest o blog.</p>
+            <p class="text-xs text-[#7A726D] mt-1">Tutte le ricette vengono tradotte automaticamente in italiano con i soli ingredienti e istruzioni.</p>
           </div>
 
           <!-- Barra Backup & Ripristino File -->
@@ -1608,12 +1412,12 @@ Estrai la ricetta completa, traduci TUTTO in italiano, converti le dosi in unit�
             </div>
           </div>
 
-          <!-- Riquadro Chiave API Gemini sempre visibile -->
+          <!-- Riquadro Chiave API Gemini -->
           <div class="bg-amber-50/90 rounded-2xl p-3.5 border border-amber-200 space-y-2">
             <div class="flex items-center justify-between gap-2">
               <span class="text-xs font-extrabold text-amber-900 flex items-center gap-1.5">
                 <i data-lucide="key-round" class="w-3.5 h-3.5 text-[#E05A2B]"></i>
-                <span>Chiave API Gemini ${state.geminiApiKey ? '✅ Configurata' : '(richiesta su GitHub)'}</span>
+                <span>Chiave API Gemini ${state.geminiApiKey ? '(Configurata)' : '(richiesta)'}</span>
               </span>
               <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer" class="text-[11px] font-bold text-[#E05A2B] underline shrink-0">Ottieni gratis ↗</a>
             </div>
@@ -1627,37 +1431,22 @@ Estrai la ricetta completa, traduci TUTTO in italiano, converti le dosi in unit�
           </div>
 
           <div class="grid grid-cols-4 gap-1 bg-[#EDE6DC]/75 p-1.5 rounded-2xl">
-            <button data-mode="ai_url" class="imp-mode-btn py-2 px-1 rounded-xl text-[11px] font-bold transition ${state.importMode === 'ai_url' ? 'bg-white text-[#E05A2B] shadow-xs' : 'text-[#665E59]'}">🔗 Link Social</button>
-            <button data-mode="ai_extract" class="imp-mode-btn py-2 px-1 rounded-xl text-[11px] font-bold transition ${state.importMode === 'ai_extract' ? 'bg-white text-[#E05A2B] shadow-xs' : 'text-[#665E59]'}">📋 Testo</button>
-            <button data-mode="ai_generate" class="imp-mode-btn py-2 px-1 rounded-xl text-[11px] font-bold transition ${state.importMode === 'ai_generate' ? 'bg-white text-[#3B6E52] shadow-xs' : 'text-[#665E59]'}">✨ Idea IA</button>
-            <button data-mode="manual" class="imp-mode-btn py-2 px-1 rounded-xl text-[11px] font-bold transition ${state.importMode === 'manual' ? 'bg-white text-[#262322] shadow-xs' : 'text-[#665E59]'}">✍️ Manuale</button>
+            <button data-mode="ai_url" class="imp-mode-btn py-2 px-1 rounded-xl text-[11px] font-bold transition ${state.importMode === 'ai_url' ? 'bg-white text-[#E05A2B] shadow-xs' : 'text-[#665E59]'}">Link</button>
+            <button data-mode="ai_extract" class="imp-mode-btn py-2 px-1 rounded-xl text-[11px] font-bold transition ${state.importMode === 'ai_extract' ? 'bg-white text-[#E05A2B] shadow-xs' : 'text-[#665E59]'}">Testo</button>
+            <button data-mode="ai_generate" class="imp-mode-btn py-2 px-1 rounded-xl text-[11px] font-bold transition ${state.importMode === 'ai_generate' ? 'bg-white text-[#3B6E52] shadow-xs' : 'text-[#665E59]'}">Idea IA</button>
+            <button data-mode="manual" class="imp-mode-btn py-2 px-1 rounded-xl text-[11px] font-bold transition ${state.importMode === 'manual' ? 'bg-white text-[#262322] shadow-xs' : 'text-[#665E59]'}">Manuale</button>
           </div>
 
           ${
             state.importMode === 'ai_url'
               ? `<div class="bg-white rounded-3xl p-4 border border-[#EDE6DC] shadow-xs space-y-4">
-                  <div>
-                    <p class="text-[11px] font-bold text-[#7A726D] mb-2">Piattaforme supportate automaticamente:</p>
-                    <div class="flex flex-wrap gap-1.5">
-                      ${SOCIAL_PLATFORMS.map((p) => {
-                        const isDet = detected && detected.id === p.id;
-                        return `<span class="text-[11px] px-2.5 py-1 rounded-full font-semibold flex items-center gap-1 border transition ${
-                          isDet ? `${p.color} scale-105 shadow-xs` : 'bg-[#FAF7F2] text-[#5C544F] border-[#E6DDD2]'
-                        }"><span>${p.icon}</span><span>${p.label}</span></span>`;
-                      }).join('')}
-                    </div>
-                  </div>
-
                   <div class="space-y-2">
-                    <div class="flex items-center justify-between">
-                      <label class="text-xs font-bold text-[#262322] flex items-center gap-1.5">
-                        <i data-lucide="link-2" class="w-3.5 h-3.5 text-[#E05A2B]"></i>
-                        <span>Incolla URL del post o video</span>
-                      </label>
-                      ${detected ? `<span class="text-[10px] font-extrabold px-2.5 py-0.5 rounded-full ${detected.color}">${detected.icon} ${detected.label} rilevato</span>` : ''}
-                    </div>
+                    <label class="text-xs font-bold text-[#262322] flex items-center gap-1.5">
+                      <i data-lucide="link-2" class="w-3.5 h-3.5 text-[#E05A2B]"></i>
+                      <span>Incolla URL della ricetta</span>
+                    </label>
                     <div class="flex gap-2">
-                      <input id="social-url-input" type="url" value="${escapeHtml(state.socialUrl)}" placeholder="https://www.tiktok.com/@creator/video/..."
+                      <input id="social-url-input" type="url" value="${escapeHtml(state.socialUrl)}" placeholder="https://..."
                         class="flex-1 bg-[#FAF7F2] border border-[#E6DDD2] rounded-2xl px-3.5 py-3 text-sm text-[#262322] focus:outline-none focus:border-[#E05A2B]" />
                       <button id="paste-url-btn" type="button" class="bg-[#FAF7F2] border border-[#E6DDD2] text-[#262322] px-3.5 rounded-2xl flex items-center gap-1.5 text-xs font-bold shrink-0 active:scale-95">
                         <i data-lucide="clipboard-paste" class="w-4 h-4 text-[#E05A2B]"></i>
@@ -1669,7 +1458,7 @@ Estrai la ricetta completa, traduci TUTTO in italiano, converti le dosi in unit�
                   <div class="space-y-1.5">
                     <label class="text-[11px] font-bold text-[#7A726D] block">Categoria ricetta</label>
                     <select id="import-category-select" class="w-full bg-[#FAF7F2] border border-[#E6DDD2] rounded-2xl px-3.5 py-2.5 text-xs font-bold text-[#262322] focus:outline-none focus:border-[#E05A2B]">
-                      <option value="Auto" ${state.importCategory === 'Auto' ? 'selected' : ''}>✨ Automatica (rilevata dall'IA)</option>
+                      <option value="Auto" ${state.importCategory === 'Auto' ? 'selected' : ''}>Automatica</option>
                       ${CATEGORIES.filter((c) => c !== 'Tutte' && c !== 'Preferiti')
                         .map((c) => `<option value="${c}" ${state.importCategory === c ? 'selected' : ''}>${c}</option>`)
                         .join('')}
@@ -1678,21 +1467,21 @@ Estrai la ricetta completa, traduci TUTTO in italiano, converti le dosi in unit�
 
                   <div class="space-y-1.5">
                     <div class="flex items-center justify-between">
-                      <label class="text-[11px] font-bold text-[#7A726D]">Note o didascalia extra (consigliato per link brevi TikTok/IG)</label>
+                      <label class="text-[11px] font-bold text-[#7A726D]">Testo o didascalia extra (facoltativo)</label>
                       <button id="paste-notes-btn" type="button" class="text-[11px] font-bold text-[#E05A2B] hover:underline flex items-center gap-1">
                         <i data-lucide="clipboard-paste" class="w-3 h-3"></i>
                         <span>Incolla testo</span>
                       </button>
                     </div>
-                    <textarea id="extra-notes-input" rows="3" placeholder="Se usi un link breve vm.tiktok.com, tocca 'Copia' sulla descrizione del video TikTok e incollala qui..."
+                    <textarea id="extra-notes-input" rows="3" placeholder="Incolla qui eventuale testo aggiuntivo della ricetta..."
                       class="w-full bg-[#FAF7F2] border border-[#E6DDD2] rounded-2xl p-3 text-xs text-[#262322] focus:outline-none focus:border-[#E05A2B] resize-none">${escapeHtml(state.extraNotes)}</textarea>
                   </div>
 
                   <button id="submit-url-btn" ${state.isLoading ? 'disabled' : ''} class="w-full bg-gradient-to-r from-[#E05A2B] to-[#F07143] disabled:opacity-60 text-white font-bold py-3.5 rounded-2xl shadow-md shadow-[#E05A2B]/25 flex items-center justify-center gap-2 transition">
                     ${
                       state.isLoading
-                        ? `<i data-lucide="loader-2" class="w-5 h-5 animate-spin"></i><span>Recupero ricetta dal social...</span>`
-                        : `<i data-lucide="sparkles" class="w-5 h-5"></i><span>Recupera Ricetta dal Link</span>`
+                        ? `<i data-lucide="loader-2" class="w-5 h-5 animate-spin"></i><span>Importazione e traduzione...</span>`
+                        : `<i data-lucide="sparkles" class="w-5 h-5"></i><span>Importa e Traduci in Italiano</span>`
                     }
                   </button>
                 </div>`
@@ -1700,19 +1489,19 @@ Estrai la ricetta completa, traduci TUTTO in italiano, converti le dosi in unit�
               ? `<div class="bg-white rounded-3xl p-4 border border-[#EDE6DC] shadow-xs space-y-4">
                   <div class="flex items-center justify-between">
                     <span class="text-xs font-bold text-[#262322]">
-                      ${state.importMode === 'ai_extract' ? 'Incolla didascalia social o appunti' : 'Cosa vorresti cucinare oggi?'}
+                      ${state.importMode === 'ai_extract' ? 'Incolla il testo della ricetta (in qualsiasi lingua)' : 'Cosa vorresti cucinare oggi?'}
                     </span>
                     <button id="fill-example-btn" type="button" class="text-[11px] font-semibold text-[#E05A2B] hover:underline">Prova esempio</button>
                   </div>
                   <textarea id="raw-text-input" rows="6" placeholder="${
                     state.importMode === 'ai_extract'
-                      ? 'Es. "Pancake proteici: 1 banana matura, 2 uova, 60g farina d\'avena..."'
+                      ? 'Incolla qui ingredienti e procedimento: verranno tradotti in italiano senza immagini o dati extra...'
                       : 'Es. "Un primo piatto autunnale con zucca e noci per 4 persone"'
                   }" class="w-full bg-[#FAF7F2] border border-[#E6DDD2] rounded-2xl p-3.5 text-sm text-[#262322] focus:outline-none focus:border-[#E05A2B] resize-none">${escapeHtml(state.rawText)}</textarea>
                   <div class="space-y-1.5">
                     <label class="text-[11px] font-bold text-[#7A726D] block">Categoria ricetta</label>
                     <select id="import-category-select" class="w-full bg-[#FAF7F2] border border-[#E6DDD2] rounded-2xl px-3.5 py-2.5 text-xs font-bold text-[#262322] focus:outline-none focus:border-[#E05A2B]">
-                      <option value="Auto" ${state.importCategory === 'Auto' ? 'selected' : ''}>✨ Automatica (rilevata dall'IA)</option>
+                      <option value="Auto" ${state.importCategory === 'Auto' ? 'selected' : ''}>Automatica</option>
                       ${CATEGORIES.filter((c) => c !== 'Tutte' && c !== 'Preferiti')
                         .map((c) => `<option value="${c}" ${state.importCategory === c ? 'selected' : ''}>${c}</option>`)
                         .join('')}
@@ -1721,8 +1510,8 @@ Estrai la ricetta completa, traduci TUTTO in italiano, converti le dosi in unit�
                   <button id="submit-text-btn" ${state.isLoading ? 'disabled' : ''} class="w-full bg-gradient-to-r from-[#E05A2B] to-[#F07143] disabled:opacity-60 text-white font-bold py-3.5 rounded-2xl shadow-md flex items-center justify-center gap-2">
                     ${
                       state.isLoading
-                        ? `<i data-lucide="loader-2" class="w-5 h-5 animate-spin"></i><span>Elaborazione IA...</span>`
-                        : `<i data-lucide="sparkles" class="w-5 h-5"></i><span>${state.importMode === 'ai_extract' ? 'Estrai con IA' : 'Genera con IA'}</span>`
+                        ? `<i data-lucide="loader-2" class="w-5 h-5 animate-spin"></i><span>Traduzione e preparazione...</span>`
+                        : `<i data-lucide="sparkles" class="w-5 h-5"></i><span>${state.importMode === 'ai_extract' ? 'Estrai e Traduci in Italiano' : 'Genera Ricetta in Italiano'}</span>`
                     }
                   </button>
                 </div>`
@@ -1731,7 +1520,7 @@ Estrai la ricetta completa, traduci TUTTO in italiano, converti le dosi in unit�
                     <label class="block text-xs font-bold text-[#262322] mb-1">Titolo piatto *</label>
                     <input id="man-title" type="text" required placeholder="Es. Risotto ai funghi porcini" class="w-full bg-[#FAF7F2] border border-[#E6DDD2] rounded-xl px-3.5 py-2.5 text-sm" />
                   </div>
-                  <div class="grid grid-cols-3 gap-2">
+                  <div class="grid grid-cols-2 gap-2">
                     <div>
                       <label class="block text-[11px] font-bold text-[#7A726D] mb-1">Categoria</label>
                       <select id="man-cat" class="w-full bg-[#FAF7F2] border border-[#E6DDD2] rounded-xl px-2.5 py-2 text-xs">
@@ -1742,17 +1531,13 @@ Estrai la ricetta completa, traduci TUTTO in italiano, converti le dosi in unit�
                       <label class="block text-[11px] font-bold text-[#7A726D] mb-1">Persone</label>
                       <input id="man-servings" type="number" min="1" max="30" value="2" class="w-full bg-[#FAF7F2] border border-[#E6DDD2] rounded-xl px-3 py-2 text-xs" />
                     </div>
-                    <div>
-                      <label class="block text-[11px] font-bold text-[#7A726D] mb-1">Minuti</label>
-                      <input id="man-time" type="number" min="1" value="20" class="w-full bg-[#FAF7F2] border border-[#E6DDD2] rounded-xl px-3 py-2 text-xs" />
-                    </div>
                   </div>
                   <div>
                     <label class="block text-xs font-bold text-[#262322] mb-1">Ingredienti (uno per riga) *</label>
                     <textarea id="man-ings" rows="4" required placeholder="320 g Riso Carnaroli&#10;30 g Funghi porcini secchi" class="w-full bg-[#FAF7F2] border border-[#E6DDD2] rounded-xl p-3 text-xs resize-none"></textarea>
                   </div>
                   <div>
-                    <label class="block text-xs font-bold text-[#262322] mb-1">Passaggi (uno per riga) *</label>
+                    <label class="block text-xs font-bold text-[#262322] mb-1">Istruzioni (un passaggio per riga) *</label>
                     <textarea id="man-steps" rows="4" required placeholder="Tosta il riso per 2 minuti.&#10;Sfuma con vino bianco..." class="w-full bg-[#FAF7F2] border border-[#E6DDD2] rounded-xl p-3 text-xs resize-none"></textarea>
                   </div>
                   <button type="submit" class="w-full bg-[#262322] text-white font-bold py-3.5 rounded-2xl">Salva Ricetta</button>
@@ -1798,11 +1583,6 @@ Estrai la ricetta completa, traduci TUTTO in italiano, converti le dosi in unit�
         const urlInput = document.getElementById('social-url-input');
         urlInput.oninput = (e) => {
           state.socialUrl = e.target.value;
-          const pos = e.target.selectionStart;
-          render();
-          const el = document.getElementById('social-url-input');
-          el.focus();
-          el.setSelectionRange(pos, pos);
         };
         document.getElementById('extra-notes-input').oninput = (e) => {
           state.extraNotes = e.target.value;
@@ -1813,14 +1593,14 @@ Estrai la ricetta completa, traduci TUTTO in italiano, converti le dosi in unit�
               const txt = await navigator.clipboard.readText();
               if (txt && txt.trim()) {
                 state.extraNotes = txt.trim();
-                showToast('Didascalia incollata nelle note extra!');
+                showToast('Testo incollato!');
                 render();
                 return;
               }
             }
-            showToast('Premi a lungo sul riquadro note e seleziona Incolla.', 'info');
+            showToast('Premi a lungo sul riquadro e seleziona Incolla.', 'info');
           } catch {
-            showToast('Premi a lungo sul riquadro note e seleziona Incolla.', 'info');
+            showToast('Premi a lungo sul riquadro e seleziona Incolla.', 'info');
           }
         };
         document.getElementById('paste-url-btn').onclick = async () => {
@@ -1841,7 +1621,7 @@ Estrai la ricetta completa, traduci TUTTO in italiano, converti le dosi in unit�
         };
         document.getElementById('submit-url-btn').onclick = async () => {
           if (!state.socialUrl.trim()) {
-            showToast('Incolla prima il link di un video o ricetta!', 'error');
+            showToast('Incolla prima il link della ricetta!', 'error');
             return;
           }
           state.isLoading = true;
@@ -1858,11 +1638,11 @@ Estrai la ricetta completa, traduci TUTTO in italiano, converti le dosi in unit�
             state.targetServings = newRec.servings;
             state.activeTab = 'recipes';
             saveStorage();
-            showToast(`"${newRec.title}" importata con successo!`);
+            showToast(`"${newRec.title}" importata e tradotta in italiano!`);
           } catch (err) {
             showToast(
               err?.message ||
-                'Ricetta non trovata per questo link: incolla la didascalia nelle Note extra!',
+                'Ricetta non trovata per questo link: incolla il testo della ricetta nelle Note extra!',
               'error'
             );
             const notesEl = document.getElementById('extra-notes-input');
@@ -1882,8 +1662,8 @@ Estrai la ricetta completa, traduci TUTTO in italiano, converti le dosi in unit�
         document.getElementById('fill-example-btn').onclick = () => {
           state.rawText =
             state.importMode === 'ai_extract'
-              ? 'Pasta cremosa zucchine e gamberetti per 2 persone: 200g paccheri, 2 zucchine, 180g gamberetti, 80g formaggio spalmabile, scorza di limone. Rosola le zucchine, aggiungi i gamberetti e manteca con il formaggio.'
-              : 'Ho petto di pollo, limone, rosmarino e patate: voglio una cena leggera e croccante in 30 minuti';
+              ? 'Creamy Zucchini & Shrimp Pasta for 2 servings: 7 oz paccheri pasta, 2 medium zucchinis, 6 oz peeled shrimp, 3 oz cream cheese, lemon zest. Sauté sliced zucchini in a pan, add shrimp for 2 minutes, drain pasta al dente and toss with cream cheese and lemon zest.'
+              : 'Ho petto di pollo, limone, rosmarino e patate: voglio una cena leggera e croccante';
           render();
         };
         document.getElementById('submit-text-btn').onclick = async () => {
@@ -1905,7 +1685,7 @@ Estrai la ricetta completa, traduci TUTTO in italiano, converti le dosi in unit�
             state.targetServings = newRec.servings;
             state.activeTab = 'recipes';
             saveStorage();
-            showToast(`"${newRec.title}" salvata nel ricettario!`);
+            showToast(`"${newRec.title}" salvata in italiano!`);
           } catch (err) {
             showToast(err?.message || 'Ricetta non trovata nel testo inserito.', 'error');
           } finally {
@@ -1919,7 +1699,6 @@ Estrai la ricetta completa, traduci TUTTO in italiano, converti le dosi in unit�
           const title = document.getElementById('man-title').value.trim();
           const category = document.getElementById('man-cat').value;
           const servings = Math.max(1, Number(document.getElementById('man-servings').value) || 2);
-          const prepTime = Number(document.getElementById('man-time').value) || 15;
           const ings = document
             .getElementById('man-ings')
             .value.split('\n')
@@ -1928,8 +1707,8 @@ Estrai la ricetta completa, traduci TUTTO in italiano, converti le dosi in unit�
             .map((line) => {
               const m = line.match(/^(\d+(?:[.,]\d+)?)\s*([a-zA-ZÀ-ÿ.]+)?\s+(.+)$/);
               return m
-                ? { quantity: parseFloat(m[1].replace(',', '.')), unit: m[2] || 'pz', name: m[3].trim(), aisle: 'Altro' }
-                : { quantity: 1, unit: 'q.b.', name: line, aisle: 'Altro' };
+                ? { quantity: parseFloat(m[1].replace(',', '.')), unit: m[2] || 'pz', name: m[3].trim() }
+                : { quantity: 1, unit: 'q.b.', name: line };
             });
           const steps = document
             .getElementById('man-steps')
@@ -1940,11 +1719,7 @@ Estrai la ricetta completa, traduci TUTTO in italiano, converti le dosi in unit�
             id: `rec-${Date.now()}`,
             title,
             category,
-            emoji: '🍽️',
-            prepTime,
-            cookTime: 15,
             servings,
-            nutrition: { calories: 420, protein: 16, carbs: 48, fat: 15 },
             ingredients: ings,
             steps,
             isFavorite: false,
@@ -1955,17 +1730,15 @@ Estrai la ricetta completa, traduci TUTTO in italiano, converti le dosi in unit�
           state.targetServings = servings;
           state.activeTab = 'recipes';
           saveStorage();
-          showToast(`"${title}" salvata (unità metriche convertite)!`);
+          showToast(`"${title}" salvata!`);
           render();
         };
       }
     }
 
-    // --- SCHERMATA 3: DETTAGLIO RICETTA, DOSI PER PERSONE, PDF & PINTEREST ---
+    // --- SCHERMATA 3: DETTAGLIO RICETTA (SOLO TITOLO, INGREDIENTI E ISTRUZIONI) ---
     function renderRecipeDetail(container, recipe) {
       const ratio = state.targetServings / (recipe.servings || 1);
-      const totalTime = (recipe.prepTime || 0) + (recipe.cookTime || 0);
-      const pBadge = SOCIAL_PLATFORMS.find((p) => p.id === recipe.sourcePlatform);
 
       container.innerHTML = `
         <div class="pb-8">
@@ -1974,7 +1747,7 @@ Estrai la ricetta completa, traduci TUTTO in italiano, converti le dosi in unit�
               <i data-lucide="arrow-left" class="w-5 h-5"></i>
             </button>
             <div class="flex items-center gap-1.5">
-              <button id="detail-save-btn" title="Salva modifiche e porzioni in memoria" class="px-2.5 py-2 rounded-full bg-[#3B6E52] text-white text-[11px] font-bold flex items-center gap-1 shadow-xs active:scale-95">
+              <button id="detail-save-btn" title="Salva modifiche e porzioni" class="px-2.5 py-2 rounded-full bg-[#3B6E52] text-white text-[11px] font-bold flex items-center gap-1 shadow-xs active:scale-95">
                 <i data-lucide="save" class="w-3.5 h-3.5"></i>
                 <span>Salva</span>
               </button>
@@ -1985,9 +1758,6 @@ Estrai la ricetta completa, traduci TUTTO in italiano, converti le dosi in unit�
               <button id="detail-pdf-btn" title="Scarica PDF stampabile" class="px-2.5 py-2 rounded-full bg-[#262322] text-white text-[11px] font-bold flex items-center gap-1 shadow-xs active:scale-95">
                 <i data-lucide="file-down" class="w-3.5 h-3.5"></i>
                 <span>PDF</span>
-              </button>
-              <button id="detail-pin-btn" class="px-2.5 py-2 rounded-full bg-[#E60023] text-white text-[11px] font-bold flex items-center gap-1 shadow-xs active:scale-95">
-                <span>📌</span><span>Pin</span>
               </button>
               <button id="detail-fav-btn" class="p-2 rounded-full bg-white border border-[#E6DDD2]">
                 <i data-lucide="heart" class="w-4 h-4 ${recipe.isFavorite ? 'fill-[#E05A2B] text-[#E05A2B]' : 'text-[#7A726D]'}"></i>
@@ -2001,67 +1771,36 @@ Estrai la ricetta completa, traduci TUTTO in italiano, converti le dosi in unit�
           </div>
 
           <div class="px-4 pt-4 space-y-5">
-            <!-- Hero -->
+            <!-- Intestazione Pulita Solo Titolo e Categoria -->
             <div class="bg-white rounded-3xl p-5 border border-[#EDE6DC] shadow-xs text-center">
-              <div class="w-20 h-20 mx-auto rounded-3xl bg-gradient-to-br from-[#FFF0EB] to-[#F3F7F4] flex items-center justify-center text-5xl shadow-inner mb-3">
-                ${recipe.emoji || '🍽️'}
-              </div>
-              <div class="flex items-center justify-center gap-2 flex-wrap">
+              <div class="flex items-center justify-center">
                 <select id="detail-category-select" aria-label="Cambia categoria ricetta" class="text-[11px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-full bg-[#3B6E52]/12 text-[#3B6E52] border border-[#3B6E52]/20 focus:outline-none cursor-pointer">
                   ${CATEGORIES.filter((c) => c !== 'Tutte' && c !== 'Preferiti')
                     .map((c) => `<option value="${c}" ${recipe.category === c ? 'selected' : ''}>${c}</option>`)
                     .join('')}
                 </select>
-                ${pBadge ? `<span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-[#FFF0EB] text-[#E05A2B]">${pBadge.icon} ${pBadge.label}</span>` : ''}
               </div>
-              <h1 class="text-xl font-extrabold text-[#262322] mt-2 leading-snug">${escapeHtml(recipe.title)}</h1>
-
-              ${
-                recipe.sourceAuthor || recipe.sourceUrl
-                  ? `<div class="mt-2.5 flex items-center justify-center gap-3 flex-wrap">
-                      ${recipe.sourceAuthor ? `<span class="text-xs font-medium text-[#7A726D]">👤 ${escapeHtml(recipe.sourceAuthor)}</span>` : ''}
-                      ${recipe.sourceUrl ? `<a href="${escapeHtml(recipe.sourceUrl)}" target="_blank" rel="noopener noreferrer" class="text-xs font-bold text-[#E05A2B] bg-[#FFF0EB]/70 px-2.5 py-1 rounded-full">Vedi post originale ↗</a>` : ''}
-                    </div>`
-                  : ''
-              }
-
-              <div class="grid grid-cols-3 gap-2 mt-4 pt-4 border-t border-[#F3EDE4]">
-                <div>
-                  <div class="text-[11px] text-[#7A726D]">Tempo</div>
-                  <div class="font-bold text-sm text-[#262322] mt-0.5">${totalTime} min</div>
-                </div>
-                <div class="border-x border-[#F3EDE4]">
-                  <div class="text-[11px] text-[#7A726D]">Calorie / pers.</div>
-                  <div class="font-bold text-sm text-[#E05A2B] mt-0.5">${recipe.nutrition?.calories || '—'} kcal</div>
-                </div>
-                <div>
-                  <div class="text-[11px] text-[#7A726D]">Macro (P/C/G)</div>
-                  <div class="font-bold text-xs text-[#3B6E52] mt-1">${recipe.nutrition ? `${recipe.nutrition.protein}g / ${recipe.nutrition.carbs}g / ${recipe.nutrition.fat}g` : '—'}</div>
-                </div>
-              </div>
+              <h1 class="text-xl font-extrabold text-[#262322] mt-2.5 leading-snug">${escapeHtml(recipe.title)}</h1>
             </div>
 
             <!-- Azioni Rapide -->
-            <div class="grid grid-cols-4 gap-2">
-              <button id="start-cooking-btn" class="col-span-2 bg-[#3B6E52] text-white font-bold py-3.5 px-3 rounded-2xl shadow-md shadow-[#3B6E52]/25 flex items-center justify-center gap-1.5 text-xs active:scale-95 transition">
+            <div class="grid grid-cols-2 gap-2.5">
+              <button id="start-cooking-btn" class="bg-[#3B6E52] text-white font-bold py-3.5 px-3 rounded-2xl shadow-md shadow-[#3B6E52]/25 flex items-center justify-center gap-1.5 text-xs active:scale-95 transition">
                 <i data-lucide="play" class="w-4 h-4 fill-white"></i>
-                <span>Cottura</span>
+                <span>Modalità Cottura</span>
               </button>
-              <button id="quick-pdf-btn" class="col-span-1 bg-[#262322] text-white font-bold py-3.5 px-2 rounded-2xl shadow-md flex items-center justify-center gap-1 text-xs active:scale-95 transition">
-                <i data-lucide="printer" class="w-3.5 h-3.5"></i>
-                <span>PDF</span>
-              </button>
-              <button id="quick-pin-btn" class="col-span-1 bg-[#E60023] text-white font-bold py-3.5 px-2 rounded-2xl shadow-md shadow-[#E60023]/20 flex items-center justify-center gap-1 text-xs active:scale-95 transition">
-                <span>📌</span><span>Pinna</span>
+              <button id="quick-pdf-btn" class="bg-[#262322] text-white font-bold py-3.5 px-3 rounded-2xl shadow-md flex items-center justify-center gap-1.5 text-xs active:scale-95 transition">
+                <i data-lucide="printer" class="w-4 h-4"></i>
+                <span>Esporta PDF</span>
               </button>
             </div>
 
-            <!-- Dosi e Modifica Persone -->
+            <!-- Dosi e Ingredienti -->
             <div class="bg-white rounded-3xl p-4 border border-[#EDE6DC] shadow-xs space-y-4">
               <div class="flex items-center justify-between">
                 <div>
-                  <h2 class="font-extrabold text-base text-[#262322]">Dosi e Ingredienti</h2>
-                  <p class="text-[11px] text-[#7A726D]">Scegli le persone o modifica una singola dose</p>
+                  <h2 class="font-extrabold text-base text-[#262322]">Ingredienti</h2>
+                  <p class="text-[11px] text-[#7A726D]">Scegli le persone o modifica una dose</p>
                 </div>
                 <div class="flex items-center gap-2 bg-[#FAF7F2] border border-[#E6DDD2] rounded-full px-2 py-1">
                   <button id="servings-minus" class="w-7 h-7 rounded-full bg-white border border-[#E6DDD2] font-bold text-sm flex items-center justify-center">-</button>
@@ -2076,7 +1815,7 @@ Estrai la ricetta completa, traduci TUTTO in italiano, converti le dosi in unit�
                   .map(
                     (n) => `<button data-serv="${n}" class="preset-serv-btn flex-1 py-1.5 px-2.5 rounded-xl text-xs font-bold border transition ${
                       state.targetServings === n ? 'bg-[#262322] text-white border-[#262322]' : 'bg-[#FAF7F2] text-[#665E59] border-[#E6DDD2]'
-                    }">${n} ${n === 1 ? 'pers.' : 'pers.'}</button>`
+                    }">${n} pers.</button>`
                   )
                   .join('')}
               </div>
@@ -2121,9 +1860,9 @@ Estrai la ricetta completa, traduci TUTTO in italiano, converti le dosi in unit�
               </ul>
             </div>
 
-            <!-- Preparazione -->
+            <!-- Istruzioni -->
             <div class="bg-white rounded-3xl p-4 border border-[#EDE6DC] shadow-xs space-y-4">
-              <h2 class="font-extrabold text-base text-[#262322]">Preparazione</h2>
+              <h2 class="font-extrabold text-base text-[#262322]">Istruzioni</h2>
               <ol class="space-y-4">
                 ${recipe.steps
                   .map(
@@ -2183,8 +1922,6 @@ Estrai la ricetta completa, traduci TUTTO in italiano, converti le dosi in unit�
         exportRecipeToPrintablePDF(recipe, state.targetServings);
       document.getElementById('quick-pdf-btn').onclick = () =>
         exportRecipeToPrintablePDF(recipe, state.targetServings);
-      document.getElementById('detail-pin-btn').onclick = () => openPinterestModal(recipe);
-      document.getElementById('quick-pin-btn').onclick = () => openPinterestModal(recipe);
 
       document.getElementById('detail-fav-btn').onclick = () => {
         recipe.isFavorite = !recipe.isFavorite;
@@ -2304,7 +2041,7 @@ Estrai la ricetta completa, traduci TUTTO in italiano, converti le dosi in unit�
 
           <div class="flex-1 overflow-y-auto p-4 space-y-4">
             <div class="bg-white/5 rounded-2xl p-3.5 border border-white/10">
-              <h3 class="text-xs font-bold uppercase tracking-wider text-white/60 mb-2">Dosi Preparate</h3>
+              <h3 class="text-xs font-bold uppercase tracking-wider text-white/60 mb-2">Ingredienti</h3>
               <div class="flex flex-wrap gap-1.5">
                 ${recipe.ingredients
                   .map(
