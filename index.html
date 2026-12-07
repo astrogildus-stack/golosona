@@ -786,13 +786,22 @@
       try {
         const jinaUrl = `https://r.jina.ai/${cleanUrl}`;
         const res = await fetch(jinaUrl, {
-          headers: { Accept: 'text/plain' },
+          headers: {
+            Accept: 'text/plain',
+            'X-Retain-Images': 'none'
+          },
           signal: AbortSignal.timeout(6500)
         });
         if (res.ok) {
           const txt = await res.text();
           if (txt && txt.trim().length > 100 && !/403 Forbidden|captcha|not in search index/i.test(txt.slice(0, 300))) {
-            return txt.slice(0, 7500);
+            // Rimuove immagini Markdown, URL e rumore visivo mantenendo solo testo e istruzioni
+            const cleanedText = txt
+              .replace(/!\[[^\]]*\]\([^)]+\)/g, '')
+              .replace(/https?:\/\/\S+/g, '')
+              .replace(/\n{3,}/g, '\n\n')
+              .trim();
+            return cleanedText.slice(0, 7500);
           }
         }
       } catch {
@@ -899,11 +908,12 @@ REGOLA ASSOLUTA ANTI-ALLUCINAZIONE:
 - Se il link social è privato, non indicizzato, privo di ricetta o non riesci a trovare i dati reali, restituisci obbligatoriamente:
   { "found": false, "reason": "Spiegazione chiara del motivo per cui i dati non sono recuperabili" }
 - Se invece trovi la ricetta reale:
-  1. Traduci TUTTO in italiano naturale (titolo, ingredienti, passaggi).
-  2. Converti tutte le unità anglosassoni nel sistema metrico italiano (g, ml, cucchiai, cucchiaini, cm, °C).
-  3. Estrai quantità NUMERICHE separate (es. quantity: 250, unit: "g", name: "Farina 00").
-  4. Assegna la corsia tra: "Ortofrutta", "Latticini e Uova", "Carne e Pesce", "Dispensa", "Altro".
-  5. Assegna la categoria tra: "Primi", "Secondi", "Dolci", "Colazione", "Veloci", "Altro".`;
+  1. TRADUZIONE INTEGRALE OBBLIGATORIA IN ITALIANO: qualunque sia la lingua originale (inglese, francese, spagnolo, tedesco, ecc.), traduci TUTTO al 100% in italiano naturale e corretto (titolo, nomi degli ingredienti, note e ogni singolo passaggio delle istruzioni). Non lasciare mai frasi o parole in lingua straniera.
+  2. SOLO INGREDIENTI E ISTRUZIONI: importa esclusivamente gli ingredienti e le istruzioni operative della ricetta. Ignora completamente immagini, URL, crediti fotografici, pubblicità, commenti o storie personali non pertinenti alla preparazione.
+  3. Converti tutte le unità anglosassoni nel sistema metrico italiano (g, ml, cucchiai, cucchiaini, cm, °C).
+  4. Estrai quantità NUMERICHE separate (es. quantity: 250, unit: "g", name: "Farina 00").
+  5. Assegna la corsia tra: "Ortofrutta", "Latticini e Uova", "Carne e Pesce", "Dispensa", "Altro".
+  6. Assegna la categoria tra: "Primi", "Secondi", "Dolci", "Colazione", "Veloci", "Altro".`;
 
       let promptText = '';
       if (isUrlMode) {
@@ -917,7 +927,7 @@ REGOLA ASSOLUTA ANTI-ALLUCINAZIONE:
         promptText = `Analizza questo link ${platformName}: ${userInput.trim()}${notesBlock}${fetchedBlock}
 
 Se non trovi i dati reali della ricetta né nella pagina, né su Google Search, né nelle note dell'utente, NON inventare nulla e rispondi con {"found": false, "reason": "..."}.
-Se trovi la ricetta reale, traducila in italiano, convertila in unità metriche italiane e restituisci SOLO un JSON valido:
+Se trovi la ricetta reale, traducila INTEGRALMENTE in italiano, importa SOLO ingredienti e istruzioni (escludendo immagini, link o elementi extra), convertila in unità metriche italiane e restituisci SOLO un JSON valido:
 {
   "found": true,
   "title": "Titolo in italiano",
@@ -929,14 +939,14 @@ Se trovi la ricetta reale, traducila in italiano, convertila in unità metriche 
   "sourceAuthor": "@autore",
   "nutrition": { "calories": 500, "protein": 20, "carbs": 60, "fat": 18 },
   "ingredients": [
-    { "quantity": 200, "unit": "g", "name": "Nome ingrediente", "aisle": "Dispensa" }
+    { "quantity": 200, "unit": "g", "name": "Nome ingrediente in italiano", "aisle": "Dispensa" }
   ],
-  "steps": ["Passaggio 1...", "Passaggio 2..."]
+  "steps": ["Istruzione 1 in italiano...", "Istruzione 2 in italiano..."]
 }`;
       } else if (mode === 'generate') {
-        promptText = `Crea una ricetta realizzabile in italiano (unità metriche italiane g, ml, °C) partendo da questa richiesta: "${userInput}". Restituisci SOLO JSON con "found": true e tutti i campi della ricetta.`;
+        promptText = `Crea una ricetta realizzabile completamente in italiano (unità metriche italiane g, ml, °C), riportando solo ingredienti e istruzioni, partendo da questa richiesta: "${userInput}". Restituisci SOLO JSON con "found": true e tutti i campi della ricetta.`;
       } else {
-        promptText = `Estrai la ricetta reale presente in questo testo, traducendola in italiano e convertendola in unità metriche italiane. Se il testo non contiene una ricetta reale, NON inventare nulla e rispondi {"found": false, "reason": "Il testo non contiene ingredienti o passaggi di una ricetta."}.\n\nTesto:\n"""\n${userInput}\n"""`;
+        promptText = `Estrai la ricetta reale presente in questo testo, traducendola INTEGRALMENTE in italiano (titolo, ingredienti e passaggi), importando SOLO ingredienti e istruzioni (senza immagini o testo superfluo) e convertendola in unità metriche italiane. Se il testo non contiene una ricetta reale, NON inventare nulla e rispondi {"found": false, "reason": "Il testo non contiene ingredienti o passaggi di una ricetta."}.\n\nTesto:\n"""\n${userInput}\n"""`;
       }
 
       const basePayload = {
@@ -1049,7 +1059,7 @@ Se trovi la ricetta reale, traducila in italiano, convertila in unità metriche 
       }
 
       const validCats = ['Primi', 'Secondi', 'Dolci', 'Colazione', 'Veloci', 'Altro'];
-      const recipeObj = {
+      let recipeObj = {
         id: `rec-${Date.now()}`,
         title: parsed.title || 'Ricetta Importata',
         category: validCats.includes(parsed.category) ? parsed.category : 'Altro',
@@ -1062,10 +1072,22 @@ Se trovi la ricetta reale, traducila in italiano, convertila in unità metriche 
         sourceUrl: isUrlMode ? userInput.trim() : undefined,
         nutrition: parsed.nutrition || { calories: 450, protein: 18, carbs: 50, fat: 16 },
         ingredients: parsed.ingredients,
-        steps: Array.isArray(parsed.steps) ? parsed.steps : [],
+        steps: Array.isArray(parsed.steps)
+          ? parsed.steps.map((s) => String(s).replace(/!\[[^\]]*\]\([^)]+\)/g, '').replace(/https?:\/\/\S+/g, '').trim()).filter(Boolean)
+          : [],
         isFavorite: false,
         createdAt: Date.now()
       };
+
+      // Verifica automatica lingua: se rileva termini ancora in inglese/straniero, traduce subito in italiano
+      const sampleText = `${recipeObj.title} ${recipeObj.steps.join(' ')}`;
+      if (apiKey && /\b(preheat|bake|stir|whisk|tablespoons?|teaspoons?|minutes|until|golden|bowl|pan|oven|heat|chop|slice)\b/i.test(sampleText)) {
+        try {
+          recipeObj = await translateAndConvertExistingRecipe(recipeObj);
+        } catch {
+          // Mantieni risultato già estratto se la seconda chiamata fallisce
+        }
+      }
 
       return normalizeRecipeToItalianMetric(recipeObj);
     }
@@ -1508,9 +1530,7 @@ Se trovi la ricetta reale, traducila in italiano, convertila in unità metriche 
                 </span>
                 <h1 class="text-lg font-extrabold tracking-tight text-[#262322] truncate">Golosona</h1>
               </div>
-              <p class="text-[11px] text-[#7A726D] mt-1">
-                ${state.recipes.length} ricette${state.lastSavedAt ? ` · Salvato alle ${escapeHtml(state.lastSavedAt)}` : ''}
-              </p>
+              ${state.lastSavedAt ? `<p class="text-[11px] text-[#7A726D] mt-1">Salvato alle ${escapeHtml(state.lastSavedAt)}</p>` : ''}
             </div>
             <div class="flex items-center gap-1.5 shrink-0">
               <button id="home-btn-api-key" title="Configura Chiave API Gemini" class="px-2.5 py-2.5 rounded-full ${state.geminiApiKey ? 'bg-[#3B6E52]/12 text-[#3B6E52] border border-[#3B6E52]/25' : 'bg-amber-100 text-amber-800 border border-amber-300'} text-xs font-bold flex items-center gap-1 active:scale-95 transition shadow-xs">
